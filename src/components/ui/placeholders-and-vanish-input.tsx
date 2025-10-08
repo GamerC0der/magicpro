@@ -8,10 +8,12 @@ export function PlaceholdersAndVanishInput({
   placeholders,
   onChange,
   onSubmit,
+  theme = 'dark',
 }: {
   placeholders: string[];
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  theme?: 'light' | 'dark';
 }) {
   const [currentPlaceholder, setCurrentPlaceholder] = useState(0);
 
@@ -24,10 +26,10 @@ export function PlaceholdersAndVanishInput({
 
   const handleVisibilityChange = useCallback(() => {
     if (document.visibilityState !== "visible" && intervalRef.current) {
-      clearInterval(intervalRef.current); // Clear the interval when the tab is not visible
+      clearInterval(intervalRef.current);
       intervalRef.current = null;
     } else if (document.visibilityState === "visible") {
-      startAnimation(); // Restart the interval when the tab becomes visible
+      startAnimation();
     }
   }, [startAnimation]);
 
@@ -48,6 +50,7 @@ export function PlaceholdersAndVanishInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [animating, setAnimating] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const draw = useCallback(() => {
     if (!inputRef.current) return;
@@ -138,6 +141,11 @@ export function PlaceholdersAndVanishInput({
 
   const vanishAndSubmit = () => {
     setAnimating(true);
+    setSubmitted(true);
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
     draw();
 
     const value = inputRef.current?.value || "";
@@ -147,6 +155,11 @@ export function PlaceholdersAndVanishInput({
         0
       );
       animate(maxX);
+      setValue("");
+
+      setTimeout(() => {
+        setAnimating(false);
+      }, 1000);
     }
   };
 
@@ -158,8 +171,10 @@ export function PlaceholdersAndVanishInput({
   return (
     <form
       className={cn(
-        "w-full relative max-w-xl mx-auto bg-white dark:bg-zinc-800 h-12 rounded-full overflow-hidden shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),_0px_1px_0px_0px_rgba(25,28,33,0.02),_0px_0px_0px_1px_rgba(25,28,33,0.08)] transition duration-200",
-        value && "bg-gray-50"
+        "w-full relative max-w-xl mx-auto h-12 rounded-full overflow-hidden shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),_0px_1px_0px_0px_rgba(25,28,33,0.02),_0px_0px_0px_1px_rgba(25,28,33,0.08)] transition duration-200",
+        theme === 'light'
+          ? value ? "bg-gray-50" : "bg-white"
+          : value ? "bg-zinc-700" : "bg-zinc-800"
       )}
       onSubmit={handleSubmit}
     >
@@ -181,16 +196,23 @@ export function PlaceholdersAndVanishInput({
         ref={inputRef}
         value={value}
         type="text"
+        placeholder={submitted ? "Enter your prompt..." : ""}
         className={cn(
-          "w-full relative text-sm sm:text-base z-50 border-none dark:text-white bg-transparent text-black h-full rounded-full focus:outline-none focus:ring-0 pl-4 sm:pl-10 pr-20",
-          animating && "text-transparent dark:text-transparent"
+          "w-full relative text-sm sm:text-base z-50 border-none bg-transparent h-full rounded-full focus:outline-none focus:ring-0 pl-4 sm:pl-10 pr-20",
+          theme === 'light' ? "text-black" : "text-white",
+          animating && "text-transparent"
         )}
       />
 
       <button
         disabled={!value}
         type="submit"
-        className="absolute right-2 top-1/2 z-50 -translate-y-1/2 h-8 w-8 rounded-full disabled:bg-gray-100 bg-black dark:bg-zinc-900 dark:disabled:bg-zinc-800 transition duration-200 flex items-center justify-center"
+        className={cn(
+          "absolute right-2 top-1/2 z-50 -translate-y-1/2 h-8 w-8 rounded-full transition duration-200 flex items-center justify-center",
+          theme === 'light'
+            ? "disabled:bg-gray-100 bg-black"
+            : "disabled:bg-zinc-800 bg-zinc-900"
+        )}
       >
         <motion.svg
           xmlns="http://www.w3.org/2000/svg"
@@ -226,7 +248,7 @@ export function PlaceholdersAndVanishInput({
 
       <div className="absolute inset-0 flex items-center rounded-full pointer-events-none">
         <AnimatePresence mode="wait">
-          {!value && (
+          {!value && !submitted && (
             <motion.p
               initial={{
                 y: 5,
@@ -245,7 +267,10 @@ export function PlaceholdersAndVanishInput({
                 duration: 0.3,
                 ease: "linear",
               }}
-              className="dark:text-zinc-500 text-sm sm:text-base font-normal text-neutral-500 pl-4 sm:pl-12 text-left w-[calc(100%-2rem)] truncate"
+              className={cn(
+                "text-sm sm:text-base font-normal pl-4 sm:pl-12 text-left w-[calc(100%-2rem)] truncate",
+                theme === 'light' ? "text-neutral-500" : "text-zinc-500"
+              )}
             >
               {placeholders[currentPlaceholder]}
             </motion.p>
