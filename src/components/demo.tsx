@@ -151,6 +151,7 @@ export function PlaceholdersAndVanishInputDemo() {
     if (message.trim()) {
       setMessages(prev => [...prev, { type: 'user', text: message }]);
       setIsSubmitted(true);
+      document.body.classList.add('bg-hidden');
       setIsLoading(true);
       setStreamingContent('');
       setTheme('dark');
@@ -337,8 +338,7 @@ export function PlaceholdersAndVanishInputDemo() {
 
   return (
     <div className={cn(
-      "relative min-h-screen transition-colors duration-500",
-      theme === 'light' ? "bg-gray-50" : "bg-black"
+      "relative min-h-screen transition-colors duration-500"
     )}>
       {!isSubmitted && (
         <div className={cn(
