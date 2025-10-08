@@ -192,7 +192,34 @@ export function PlaceholdersAndVanishInputDemo() {
         }
       }
     }
-    window.addEventListener('load', loadImages);
+
+    function disableLinks() {
+      const links = document.querySelectorAll('a[href]');
+      links.forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        });
+        link.style.cursor = 'default';
+        link.style.textDecoration = 'none';
+        link.style.color = 'inherit';
+      });
+    }
+
+    window.addEventListener('load', function() {
+      loadImages();
+      disableLinks();
+    });
+
+    const observer = new MutationObserver(function(mutations) {
+      mutations.forEach(function(mutation) {
+        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+          disableLinks();
+        }
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
   </script>`;
 
           let processedContent = content.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
