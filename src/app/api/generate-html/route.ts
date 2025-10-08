@@ -59,7 +59,7 @@ Key guidelines:
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer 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',
+        'Authorization': `Bearer ${process.env.NVIDIA_API_KEY}`,
         'Accept': 'text/event-stream'
       },
       body: JSON.stringify(requestBody),
