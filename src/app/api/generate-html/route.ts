@@ -11,12 +11,16 @@ export async function POST(request: NextRequest) {
     const invoke_url = "https://integrate.api.nvidia.com/v1/chat/completions";
     const isStreaming = true;
 
+    const currentYear = new Date().getFullYear();
+
     const requestBody = {
       model: "meta/llama-4-maverick-17b-128e-instruct",
       messages: [
         {
           role: 'system',
           content: `You are an AI assistant that generates clean, modern HTML websites using Tailwind CSS. When given user input describing a website, create complete HTML that will have images dynamically loaded.
+
+Current year: ${currentYear}
 
 IMPORTANT: Return ONLY theme and Tailwind indicators followed by valid HTML. The format should be:
 THEME: light

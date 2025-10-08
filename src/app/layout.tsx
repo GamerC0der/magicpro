@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ask MagicPro",
+  title: "MagicPro",
   description: "Ask MagicPro anything",
 };
 

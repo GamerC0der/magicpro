@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
 import { cn } from "@/lib/utils";
+import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, Image, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer } from "lucide-react";
 
 export function PlaceholdersAndVanishInputDemo() {
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -12,14 +13,105 @@ export function PlaceholdersAndVanishInputDemo() {
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [usesTailwind, setUsesTailwind] = useState<boolean>(true);
 
-  const placeholders = [
+  const allExamples = [
     "A landing page for CookIO, an AI cooking recipe site.",
     "Create a dashboard for project management with real-time collaboration.",
     "Design a mobile app interface for fitness tracking.",
     "Build an e-commerce store for handmade crafts.",
     "Develop a portfolio website for a photographer.",
     "Make a blog platform with modern design and SEO optimization.",
+    "Create a modern restaurant website with online reservations.",
+    "Build a portfolio for a graphic designer with case studies.",
+    "Design a SaaS dashboard for analytics and reporting.",
+    "Create a landing page for a meditation app.",
+    "Build an online learning platform for coding courses.",
+    "Design a real estate website with property listings.",
+    "Create a fashion e-commerce store with product filters.",
+    "Build a travel blog with destination guides.",
+    "Design a banking app interface with secure transactions.",
+    "Create a music streaming service landing page.",
+    "Build a nonprofit organization website.",
+    "Design a gaming website with tournament brackets.",
+    "Create a healthcare appointment booking system.",
+    "Build a social media dashboard for influencers.",
+    "Design a cryptocurrency trading platform.",
+    "Create a wedding planning website.",
+    "Build a pet care service landing page.",
+    "Design a construction company portfolio website.",
   ];
+
+  const placeholders = allExamples.slice(0, 6); // Keep first 6 for the vanishing input
+
+  // Randomly select 3 examples for the pill buttons
+  const getRandomExamples = () => {
+    const shuffled = [...allExamples].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, 3);
+  };
+
+  const [pillExamples, setPillExamples] = useState<string[]>([]);
+
+  // Initialize random examples on client side to avoid hydration mismatch
+  useEffect(() => {
+    setPillExamples(getRandomExamples());
+  }, []);
+
+  // Map examples to appropriate icons
+  const getIconForExample = (example: string) => {
+    const lowerExample = example.toLowerCase();
+    if (lowerExample.includes('cook') || lowerExample.includes('recipe') || lowerExample.includes('restaurant')) return ChefHat;
+    if (lowerExample.includes('project') || lowerExample.includes('dashboard') || lowerExample.includes('analytics')) return Briefcase;
+    if (lowerExample.includes('fitness') || lowerExample.includes('health') || lowerExample.includes('workout')) return Dumbbell;
+    if (lowerExample.includes('e-commerce') || lowerExample.includes('store') || lowerExample.includes('shop')) return ShoppingBag;
+    if (lowerExample.includes('photographer') || lowerExample.includes('portfolio') || lowerExample.includes('graphic')) return Camera;
+    if (lowerExample.includes('blog') || lowerExample.includes('platform') || lowerExample.includes('content')) return FileText;
+    if (lowerExample.includes('mobile') || lowerExample.includes('app') || lowerExample.includes('interface')) return Smartphone;
+    if (lowerExample.includes('saas') || lowerExample.includes('analytics') || lowerExample.includes('reporting')) return BarChart3;
+    if (lowerExample.includes('meditation') || lowerExample.includes('mindfulness')) return Brain;
+    if (lowerExample.includes('learning') || lowerExample.includes('education') || lowerExample.includes('course')) return BookOpen;
+    if (lowerExample.includes('real estate') || lowerExample.includes('property')) return Home;
+    if (lowerExample.includes('fashion') || lowerExample.includes('clothing')) return Shirt;
+    if (lowerExample.includes('travel') || lowerExample.includes('destination')) return Plane;
+    if (lowerExample.includes('banking') || lowerExample.includes('finance') || lowerExample.includes('transaction')) return CreditCard;
+    if (lowerExample.includes('music') || lowerExample.includes('streaming')) return Music;
+    if (lowerExample.includes('nonprofit') || lowerExample.includes('organization')) return Heart;
+    if (lowerExample.includes('gaming') || lowerExample.includes('tournament')) return Gamepad2;
+    if (lowerExample.includes('healthcare') || lowerExample.includes('medical') || lowerExample.includes('appointment')) return Stethoscope;
+    if (lowerExample.includes('social media') || lowerExample.includes('influencer')) return Users;
+    if (lowerExample.includes('cryptocurrency') || lowerExample.includes('trading')) return Bitcoin;
+    if (lowerExample.includes('wedding') || lowerExample.includes('planning')) return HeartHandshake;
+    if (lowerExample.includes('pet') || lowerExample.includes('animal')) return PawPrint;
+    if (lowerExample.includes('construction') || lowerExample.includes('building')) return Hammer;
+    return Coffee; // default fallback
+  };
+
+  // Get short title for pill button
+  const getShortTitle = (example: string) => {
+    if (example.includes('CookIO')) return 'AI Cooking';
+    if (example.includes('project management')) return 'Project Mgmt';
+    if (example.includes('fitness tracking')) return 'Fitness App';
+    if (example.includes('handmade crafts')) return 'Craft Store';
+    if (example.includes('photographer')) return 'Photography';
+    if (example.includes('blog platform')) return 'Blog Platform';
+    if (example.includes('restaurant website')) return 'Restaurant';
+    if (example.includes('graphic designer')) return 'Design Portfolio';
+    if (example.includes('SaaS dashboard')) return 'SaaS Dashboard';
+    if (example.includes('meditation app')) return 'Meditation';
+    if (example.includes('learning platform')) return 'Online Learning';
+    if (example.includes('real estate')) return 'Real Estate';
+    if (example.includes('fashion e-commerce')) return 'Fashion Store';
+    if (example.includes('travel blog')) return 'Travel Blog';
+    if (example.includes('banking app')) return 'Banking App';
+    if (example.includes('music streaming')) return 'Music Service';
+    if (example.includes('nonprofit')) return 'Nonprofit';
+    if (example.includes('gaming website')) return 'Gaming Site';
+    if (example.includes('healthcare')) return 'Healthcare';
+    if (example.includes('social media')) return 'Social Dashboard';
+    if (example.includes('cryptocurrency')) return 'Crypto Trading';
+    if (example.includes('wedding planning')) return 'Wedding Site';
+    if (example.includes('pet care')) return 'Pet Care';
+    if (example.includes('construction')) return 'Construction';
+    return 'Website'; // default fallback
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     console.log(e.target.value);
@@ -206,13 +298,36 @@ export function PlaceholdersAndVanishInputDemo() {
           <h2 className="mb-4 sm:mb-8 text-xl sm:text-4xl text-white">
             Ask MagicPro
           </h2>
-          <div className="flex justify-center max-w-6xl w-full">
+          <div className="flex justify-center max-w-6xl w-full mb-6 sm:mb-8">
             <PlaceholdersAndVanishInput
               placeholders={placeholders}
               onChange={handleChange}
               onSubmit={onSubmit}
               theme={theme}
             />
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            {pillExamples.map((example, index) => {
+              const IconComponent = getIconForExample(example);
+              const shortTitle = getShortTitle(example);
+              return (
+                <button
+                  key={index}
+                  onClick={() => {
+                    const input = document.querySelector('input');
+                    if (input) {
+                      (input as HTMLInputElement).value = example;
+                      input.dispatchEvent(new Event('input', { bubbles: true }));
+                      input.focus();
+                    }
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-full text-sm transition-colors backdrop-blur-sm border border-white/20"
+                >
+                  <IconComponent size={16} />
+                  {shortTitle}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
