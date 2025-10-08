@@ -9,11 +9,15 @@ export function PlaceholdersAndVanishInput({
   onChange,
   onSubmit,
   theme = 'dark',
+  externalValue,
+  onValueChange,
 }: {
   placeholders: string[];
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
   theme?: 'light' | 'dark';
+  externalValue?: string;
+  onValueChange?: (value: string) => void;
 }) {
   const [currentPlaceholder, setCurrentPlaceholder] = useState(0);
 
@@ -48,9 +52,11 @@ export function PlaceholdersAndVanishInput({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const newDataRef = useRef<Array<{x: number; y: number; r: number; color: string}>>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [value, setValue] = useState("");
+  const [internalValue, setInternalValue] = useState("");
   const [animating, setAnimating] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const value = externalValue !== undefined ? externalValue : internalValue;
 
   const draw = useCallback(() => {
     if (!inputRef.current) return;
@@ -108,6 +114,12 @@ export function PlaceholdersAndVanishInput({
     draw();
   }, [value, draw]);
 
+  useEffect(() => {
+    if (inputRef.current && externalValue !== undefined) {
+      inputRef.current.value = externalValue;
+    }
+  }, [externalValue]);
+
   const animate = (start: number) => {
     const animateFrame = (pos: number = 0) => {
       requestAnimationFrame(() => {
@@ -155,7 +167,8 @@ export function PlaceholdersAndVanishInput({
         0
       );
       animate(maxX);
-      setValue("");
+      setInternalValue("");
+      onValueChange?.("");
 
       setTimeout(() => {
         setAnimating(false);
@@ -188,7 +201,8 @@ export function PlaceholdersAndVanishInput({
       <input
         onChange={(e) => {
           if (!animating) {
-            setValue(e.target.value);
+            setInternalValue(e.target.value);
+            onValueChange?.(e.target.value);
             onChange?.(e);
           }
         }}

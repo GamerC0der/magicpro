@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
 import { cn } from "@/lib/utils";
-import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, Image, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer } from "lucide-react";
+import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer } from "lucide-react";
 
 export function PlaceholdersAndVanishInputDemo() {
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -12,6 +12,7 @@ export function PlaceholdersAndVanishInputDemo() {
   const [streamingContent, setStreamingContent] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [usesTailwind, setUsesTailwind] = useState<boolean>(true);
+  const [inputValue, setInputValue] = useState('');
 
   const allExamples = [
     "A landing page for CookIO, an AI cooking recipe site.",
@@ -40,22 +41,19 @@ export function PlaceholdersAndVanishInputDemo() {
     "Design a construction company portfolio website.",
   ];
 
-  const placeholders = allExamples.slice(0, 6); // Keep first 6 for the vanishing input
+  const placeholders = allExamples.slice(0, 6);
 
-  // Randomly select 3 examples for the pill buttons
-  const getRandomExamples = () => {
+
+  const getRandomExamples = useCallback(() => {
     const shuffled = [...allExamples].sort(() => 0.5 - Math.random());
     return shuffled.slice(0, 3);
-  };
+  }, []);
 
   const [pillExamples, setPillExamples] = useState<string[]>([]);
 
-  // Initialize random examples on client side to avoid hydration mismatch
   useEffect(() => {
     setPillExamples(getRandomExamples());
   }, []);
-
-  // Map examples to appropriate icons
   const getIconForExample = (example: string) => {
     const lowerExample = example.toLowerCase();
     if (lowerExample.includes('cook') || lowerExample.includes('recipe') || lowerExample.includes('restaurant')) return ChefHat;
@@ -81,10 +79,8 @@ export function PlaceholdersAndVanishInputDemo() {
     if (lowerExample.includes('wedding') || lowerExample.includes('planning')) return HeartHandshake;
     if (lowerExample.includes('pet') || lowerExample.includes('animal')) return PawPrint;
     if (lowerExample.includes('construction') || lowerExample.includes('building')) return Hammer;
-    return Coffee; // default fallback
+    return Coffee;
   };
-
-  // Get short title for pill button
   const getShortTitle = (example: string) => {
     if (example.includes('CookIO')) return 'AI Cooking';
     if (example.includes('project management')) return 'Project Mgmt';
@@ -110,16 +106,19 @@ export function PlaceholdersAndVanishInputDemo() {
     if (example.includes('wedding planning')) return 'Wedding Site';
     if (example.includes('pet care')) return 'Pet Care';
     if (example.includes('construction')) return 'Construction';
-    return 'Website'; // default fallback
+    return 'Website';
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     console.log(e.target.value);
   };
+
+  const handleInputValueChange = (value: string) => {
+    setInputValue(value);
+  };
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const input = e.currentTarget.querySelector('input');
-    const message = input?.value || "";
+    const message = inputValue || "";
     console.log("submitted:", message);
     if (message.trim()) {
       setMessages(prev => [...prev, { type: 'user', text: message }]);
@@ -128,6 +127,7 @@ export function PlaceholdersAndVanishInputDemo() {
       setStreamingContent('');
       setTheme('dark');
       setUsesTailwind(true);
+      setInputValue('');
 
       try {
         const response = await fetch('/api/generate-html', {
@@ -304,6 +304,8 @@ export function PlaceholdersAndVanishInputDemo() {
               onChange={handleChange}
               onSubmit={onSubmit}
               theme={theme}
+              externalValue={inputValue}
+              onValueChange={handleInputValueChange}
             />
           </div>
           <div className="flex flex-wrap justify-center gap-2">
@@ -314,12 +316,7 @@ export function PlaceholdersAndVanishInputDemo() {
                 <button
                   key={index}
                   onClick={() => {
-                    const input = document.querySelector('input');
-                    if (input) {
-                      (input as HTMLInputElement).value = example;
-                      input.dispatchEvent(new Event('input', { bubbles: true }));
-                      input.focus();
-                    }
+                    handleInputValueChange(example);
                   }}
                   className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-full text-sm transition-colors backdrop-blur-sm border border-white/20"
                 >
