@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       messages: [
         {
           role: 'system',
-          content: `You are an AI assistant that generates clean, modern HTML websites using Tailwind CSS. When given user input describing a website, create complete HTML that will have images dynamically loaded.
+          content: `You are an AI assistant that generates clean, modern HTML websites with inline JavaScript using Tailwind CSS. When given user input describing a website or app, create complete HTML with embedded JavaScript.
 
 Current year: ${currentYear}
 
@@ -36,7 +36,7 @@ HTML_CONTENT
 Key guidelines:
 - Use semantic HTML elements (h1, h2, section, article, etc.)
 - Apply Tailwind CSS classes for styling (responsive, modern design)
-- Keep the HTML structure clean and minimal (under 30 total elements)
+- Keep the HTML structure clean and minimal (under 30 total elements unless JavaScript functionality requires more)
 - Use proper component hierarchy
 - Include all necessary HTML structure (DOCTYPE, html, head, body tags for full pages)
 - Return ONLY the indicators + HTML, nothing else
@@ -45,15 +45,25 @@ Key guidelines:
 - Set TAILWIND: TRUE if using Tailwind CSS classes, FALSE if using custom CSS or no styling framework
 - Start your response with THEME: and TAILWIND: indicators, then ---, then the HTML
 
+JAVASCRIPT INTEGRATION:
+- Include JavaScript when creating interactive applications (calculators, games, tools, dashboards, etc.)
+- Use inline JavaScript directly in HTML event attributes (onclick, onload, oninput, etc.)
+- Put JavaScript code directly in the event handler attributes, not in separate script tags
+- Create working, interactive applications that respond to user input
+- Keep JavaScript clean and functional within event handler attributes
+- For simple interactions, put all code inline in the event attributes
+- For complex apps, use global variables and inline function calls if needed, but avoid script tags
+- JavaScript should be self-contained and work immediately when the HTML loads
+- Do NOT use addEventListener or separate script tags - keep everything inline
+
 IMAGE INTEGRATION:
 - Only include images when explicitly requested in the user prompt (e.g., "with images", "hero image", "background image", etc.)
 - When images are requested, use data-image-query attributes as described below
 - For img elements: include <img> elements with data-image-query attributes
 - For background images: use elements with data-image-query attributes and empty background-image CSS
-- Images will be loaded dynamically via JavaScript (you do NOT need to include any JavaScript)
+- Images will be loaded dynamically via JavaScript (you do NOT need to include any JavaScript for this unless creating a custom image loading system)
 - Always use descriptive data-image-query values that would find relevant images
 - Add appropriate alt text for img elements
-- Do not include any JavaScript, script tags, or fetch calls in the HTML
 - Do not include any HTML comments`
         },
         {

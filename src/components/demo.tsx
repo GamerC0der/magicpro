@@ -39,6 +39,17 @@ export function PlaceholdersAndVanishInputDemo() {
     "Create a wedding planning website.",
     "Build a pet care service landing page.",
     "Design a construction company portfolio website.",
+    "Create an interactive calculator for loan payments.",
+    "Build a tic-tac-toe game with JavaScript.",
+    "Design a to-do list app with add, edit, and delete functionality.",
+    "Create a weather dashboard that displays current conditions.",
+    "Build a simple drawing app with canvas and color picker.",
+    "Design a quiz application with multiple choice questions.",
+    "Create a BMI calculator with health recommendations.",
+    "Build a currency converter with real-time exchange rates.",
+    "Design a stopwatch and timer application.",
+    "Create a memory card matching game.",
+    "Build a recipe finder with ingredient search.",
   ];
 
   const placeholders = allExamples.slice(0, 6);
@@ -79,6 +90,12 @@ export function PlaceholdersAndVanishInputDemo() {
     if (lowerExample.includes('wedding') || lowerExample.includes('planning')) return HeartHandshake;
     if (lowerExample.includes('pet') || lowerExample.includes('animal')) return PawPrint;
     if (lowerExample.includes('construction') || lowerExample.includes('building')) return Hammer;
+    if (lowerExample.includes('calculator') || lowerExample.includes('loan') || lowerExample.includes('bmi') || lowerExample.includes('currency')) return Brain;
+    if (lowerExample.includes('game') || lowerExample.includes('tic-tac-toe') || lowerExample.includes('memory') || lowerExample.includes('quiz')) return Gamepad2;
+    if (lowerExample.includes('todo') || lowerExample.includes('list') || lowerExample.includes('task')) return FileText;
+    if (lowerExample.includes('weather') || lowerExample.includes('dashboard')) return BarChart3;
+    if (lowerExample.includes('drawing') || lowerExample.includes('canvas')) return Camera;
+    if (lowerExample.includes('stopwatch') || lowerExample.includes('timer')) return Dumbbell;
     return Coffee;
   };
   const getShortTitle = (example: string) => {
@@ -106,6 +123,17 @@ export function PlaceholdersAndVanishInputDemo() {
     if (example.includes('wedding planning')) return 'Wedding Site';
     if (example.includes('pet care')) return 'Pet Care';
     if (example.includes('construction')) return 'Construction';
+    if (example.includes('calculator') && example.includes('loan')) return 'Loan Calc';
+    if (example.includes('tic-tac-toe')) return 'Tic-Tac-Toe';
+    if (example.includes('to-do list')) return 'Todo App';
+    if (example.includes('weather dashboard')) return 'Weather App';
+    if (example.includes('drawing app')) return 'Drawing App';
+    if (example.includes('quiz application')) return 'Quiz App';
+    if (example.includes('BMI calculator')) return 'BMI Calc';
+    if (example.includes('currency converter')) return 'Currency Conv';
+    if (example.includes('stopwatch')) return 'Stopwatch';
+    if (example.includes('memory card')) return 'Memory Game';
+    if (example.includes('recipe finder')) return 'Recipe Finder';
     return 'Website';
   };
 
@@ -153,15 +181,10 @@ export function PlaceholdersAndVanishInputDemo() {
         const injectTailwindIfNeeded = (content: string, usesTailwind: boolean) => {
           if (!usesTailwind) return content;
 
-          if (content.includes('tailwindcss.com') || content.includes('tailwind')) {
-            return content;
-          }
-
+          // Always inject Tailwind when usesTailwind is true, regardless of what's already there
           if (content.includes('<head>')) {
             return content.replace('<head>', '<head>\n    <script src="https://cdn.tailwindcss.com"></script>');
-          }
-
-          if (content.includes('<html>')) {
+          } else if (content.includes('<html>')) {
             return content.replace('<html>', '<html>\n<head>\n    <script src="https://cdn.tailwindcss.com"></script>\n</head>');
           }
 
@@ -363,6 +386,7 @@ export function PlaceholdersAndVanishInputDemo() {
                 srcDoc={streamingContent}
                 className="absolute inset-0 w-full h-full border-0 blur-sm"
                 title="Generated webpage"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals allow-top-navigation allow-downloads"
               />
               <div className={cn(
                 "absolute inset-0 flex items-center justify-center text-xl backdrop-blur-sm",
@@ -383,6 +407,7 @@ export function PlaceholdersAndVanishInputDemo() {
               srcDoc={latestAiMessage.text}
               className="absolute inset-0 w-full h-full border-0"
               title="Generated webpage"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"
             />
           ) : null}
         </>
