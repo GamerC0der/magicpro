@@ -69,7 +69,49 @@ export function PlaceholdersAndVanishInputDemo() {
             return content.replace('<head>', '<head>\n    <script src="https://cdn.tailwindcss.com"></script>');
           }
 
+          if (content.includes('<html>')) {
+            return content.replace('<html>', '<html>\n<head>\n    <script src="https://cdn.tailwindcss.com"></script>\n</head>');
+          }
+
           return content;
+        };
+
+        const injectImageScript = (content: string) => {
+          const imageScript = `
+  <script>
+    async function loadImages() {
+      const imageElements = document.querySelectorAll('[data-image-query]');
+      for (const element of imageElements) {
+        const query = element.getAttribute('data-image-query');
+        try {
+          const response = await fetch('/api/search-images?q=' + encodeURIComponent(query));
+          const data = await response.json();
+          if (data.images && data.images.length > 0) {
+            const imageUrl = data.images[Math.floor(Math.random() * data.images.length)];
+            if (element.tagName.toLowerCase() === 'img') {
+              element.src = imageUrl;
+              element.classList.remove('hidden');
+            } else {
+              element.style.backgroundImage = 'url(' + imageUrl + ')';
+            }
+          }
+        } catch (error) {
+          console.error('Failed to load image:', error);
+        }
+      }
+    }
+    window.addEventListener('load', loadImages);
+  </script>`;
+
+          let processedContent = content.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
+
+          if (processedContent.includes('</body>')) {
+            return processedContent.replace('</body>', imageScript + '\n</body>');
+          } else if (processedContent.includes('<body>')) {
+            return processedContent.replace('<body>', '<body>' + imageScript);
+          } else {
+            return processedContent + imageScript;
+          }
         };
 
         if (reader) {
@@ -104,8 +146,10 @@ export function PlaceholdersAndVanishInputDemo() {
             if (themeDetected && tailwindDetected) {
               displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
               displayContent = injectTailwindIfNeeded(displayContent, usesTailwind);
+              displayContent = injectImageScript(displayContent);
             } else if (themeDetected) {
               displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
+              displayContent = injectImageScript(displayContent);
             }
 
             const shouldUpdate = (
@@ -123,13 +167,19 @@ export function PlaceholdersAndVanishInputDemo() {
           if (themeDetected && tailwindDetected) {
             finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
             finalDisplayContent = injectTailwindIfNeeded(finalDisplayContent, usesTailwind);
+            finalDisplayContent = injectImageScript(finalDisplayContent);
           } else if (themeDetected) {
             finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
+            finalDisplayContent = injectImageScript(finalDisplayContent);
           }
           setStreamingContent(finalDisplayContent);
         }
 
-        const finalContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '').trim();
+        let finalContent = injectTailwindIfNeeded(
+          accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '').trim(),
+          usesTailwind
+        );
+        finalContent = injectImageScript(finalContent);
 
         setMessages(prev => [...prev, { type: 'ai', text: finalContent }]);
       } catch (error) {
@@ -166,22 +216,28 @@ export function PlaceholdersAndVanishInputDemo() {
           </div>
         </div>
       )}
-
-      {/* Full screen iframe */}
       {isSubmitted && (
         <>
           {isLoading && streamingContent ? (
-            <iframe
-              srcDoc={streamingContent}
-              className="absolute inset-0 w-full h-full border-0"
-              title="Generated webpage"
-            />
+            <>
+              <iframe
+                srcDoc={streamingContent}
+                className="absolute inset-0 w-full h-full border-0 blur-sm"
+                title="Generated webpage"
+              />
+              <div className={cn(
+                "absolute inset-0 flex items-center justify-center text-xl backdrop-blur-sm",
+                theme === 'light' ? "text-gray-800 bg-white/70" : "text-white bg-black/50"
+              )}>
+                Generating...
+              </div>
+            </>
           ) : isLoading && !streamingContent ? (
             <div className={cn(
               "absolute inset-0 flex items-center justify-center text-xl backdrop-blur-sm",
               theme === 'light' ? "text-gray-800 bg-white/70" : "text-white bg-black/50"
             )}>
-              Loading...
+              Generating...
             </div>
           ) : latestAiMessage ? (
             <iframe
@@ -192,8 +248,6 @@ export function PlaceholdersAndVanishInputDemo() {
           ) : null}
         </>
       )}
-
-      {/* Input overlay at bottom center */}
       {isSubmitted && (
         <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-20 w-full max-w-2xl">
           <PlaceholdersAndVanishInput

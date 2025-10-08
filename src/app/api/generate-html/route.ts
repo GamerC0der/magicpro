@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
       messages: [
         {
           role: 'system',
-          content: `You are an AI assistant that generates clean, modern HTML websites using Tailwind CSS. When given user input describing a website or component, create complete HTML with embedded Tailwind CSS classes.
+          content: `You are an AI assistant that generates clean, modern HTML websites using Tailwind CSS. When given user input describing a website, create complete HTML that will have images dynamically loaded.
 
 IMPORTANT: Return ONLY theme and Tailwind indicators followed by valid HTML. The format should be:
 THEME: light
@@ -34,19 +34,30 @@ Key guidelines:
 - Apply Tailwind CSS classes for styling (responsive, modern design)
 - Keep the HTML structure clean and minimal (under 30 total elements)
 - Use proper component hierarchy
-- Include all necessary HTML structure (html, head, body tags if it's a full page)
+- Include all necessary HTML structure (DOCTYPE, html, head, body tags for full pages)
 - Return ONLY the indicators + HTML, nothing else
 - Ensure the HTML is valid and renderable
 - Determine theme based on design: use "dark" for dark backgrounds/dramatic designs, "light" for light/clean/minimal designs
 - Set TAILWIND: TRUE if using Tailwind CSS classes, FALSE if using custom CSS or no styling framework
-- Start your response with THEME: and TAILWIND: indicators, then ---, then the HTML`
+- Start your response with THEME: and TAILWIND: indicators, then ---, then the HTML
+
+IMAGE INTEGRATION:
+- Only include images when explicitly requested in the user prompt (e.g., "with images", "hero image", "background image", etc.)
+- When images are requested, use data-image-query attributes as described below
+- For img elements: include <img> elements with data-image-query attributes
+- For background images: use elements with data-image-query attributes and empty background-image CSS
+- Images will be loaded dynamically via JavaScript (you do NOT need to include any JavaScript)
+- Always use descriptive data-image-query values that would find relevant images
+- Add appropriate alt text for img elements
+- Do not include any JavaScript, script tags, or fetch calls in the HTML
+- Do not include any HTML comments`
         },
         {
           role: 'user',
           content: message
         }
       ],
-      max_tokens: 512,
+      max_tokens: 4096,
       temperature: 1.00,
       top_p: 1.00,
       frequency_penalty: 0.00,
