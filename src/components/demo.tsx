@@ -346,7 +346,7 @@ export function PlaceholdersAndVanishInputDemo() {
           theme === 'light' ? "bg-white/70" : "bg-black/50"
         )}>
           <h2 className="mb-4 sm:mb-8 text-xl sm:text-4xl text-white">
-            Ask MagicPro
+            Ask Magic<strong>Pro</strong>
           </h2>
           <div className="flex justify-center max-w-6xl w-full mb-6 sm:mb-8">
             <PlaceholdersAndVanishInput

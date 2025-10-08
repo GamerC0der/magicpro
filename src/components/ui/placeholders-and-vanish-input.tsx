@@ -14,7 +14,7 @@ export function PlaceholdersAndVanishInput({
 }: {
   placeholders: string[];
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
   theme?: 'light' | 'dark';
   externalValue?: string;
   onValueChange?: (value: string) => void;
@@ -148,6 +148,15 @@ export function PlaceholdersAndVanishInput({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !animating) {
       vanishAndSubmit();
+      // Trigger form submission by creating a fake form event
+      if (onSubmit && inputRef.current?.form) {
+        const fakeEvent = {
+          preventDefault: () => {},
+          target: inputRef.current.form,
+          currentTarget: inputRef.current.form,
+        } as unknown as React.FormEvent<HTMLFormElement>;
+        onSubmit(fakeEvent);
+      }
     }
   };
 
