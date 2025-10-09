@@ -227,6 +227,7 @@ export function PlaceholdersAndVanishInput({
         )}
       />
 
+
       <button
         disabled={!value}
         type="submit"

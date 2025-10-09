@@ -13,10 +13,11 @@ export function PlaceholdersAndVanishInputDemo() {
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [usesTailwind, setUsesTailwind] = useState<boolean>(true);
   const [inputValue, setInputValue] = useState('');
+  const [showClearModal, setShowClearModal] = useState(false);
+  const [showPublishModal, setShowPublishModal] = useState(false);
 
   const allExamples = [
     "A landing page for CookIO, an AI cooking recipe site.",
-    "Create a dashboard for project management with real-time collaboration.",
     "Design a mobile app interface for fitness tracking.",
     "Build an e-commerce store for handmade crafts.",
     "Develop a portfolio website for a photographer.",
@@ -100,7 +101,6 @@ export function PlaceholdersAndVanishInputDemo() {
   };
   const getShortTitle = (example: string) => {
     if (example.includes('CookIO')) return 'AI Cooking';
-    if (example.includes('project management')) return 'Project Mgmt';
     if (example.includes('fitness tracking')) return 'Fitness App';
     if (example.includes('handmade crafts')) return 'Craft Store';
     if (example.includes('photographer')) return 'Photography';
@@ -182,7 +182,6 @@ export function PlaceholdersAndVanishInputDemo() {
         const injectTailwindIfNeeded = (content: string, usesTailwind: boolean) => {
           if (!usesTailwind) return content;
 
-          // Always inject Tailwind when usesTailwind is true, regardless of what's already there
           if (content.includes('<head>')) {
             return content.replace('<head>', '<head>\n    <script src="https://cdn.tailwindcss.com"></script>');
           } else if (content.includes('<html>')) {
@@ -336,10 +335,89 @@ export function PlaceholdersAndVanishInputDemo() {
 
   const latestAiMessage = messages.filter(m => m.type === 'ai').slice(-1)[0];
 
+  const downloadAsHTML = () => {
+    if (!latestAiMessage?.text) return;
+
+    const blob = new Blob([latestAiMessage.text], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'generated-page.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className={cn(
       "relative min-h-screen transition-colors duration-500"
     )}>
+      {isSubmitted && (
+        <button
+        onClick={() => setShowClearModal(true)}
+        type="button"
+        className={cn(
+          "absolute top-4 right-4 z-50 h-8 w-8 rounded-full transition duration-200 flex items-center justify-center",
+          theme === 'light'
+            ? "bg-gray-200 hover:bg-gray-300"
+            : "bg-zinc-700 hover:bg-zinc-600"
+        )}
+        title="Clear and reset"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={theme === 'light' ? "text-gray-600" : "text-gray-300"}
+        >
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+        </svg>
+      </button>
+      )}
+
+      {isSubmitted && (
+        <button
+          onClick={() => setShowPublishModal(true)}
+          type="button"
+          className={cn(
+            "absolute top-4 left-4 z-50 h-8 px-3 rounded-full transition duration-200 flex items-center gap-2",
+            theme === 'light'
+              ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
+              : "bg-zinc-700 hover:bg-zinc-600 text-white"
+          )}
+          title="Publish"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={theme === 'light' ? "text-gray-600" : "text-gray-300"}
+          >
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="m8.59 13.51 6.83 3.98" />
+            <path d="m15.41 6.51-6.82 3.98" />
+          </svg>
+          <span className="text-sm font-medium">Publish</span>
+        </button>
+      )}
+
       {!isSubmitted && (
         <div className={cn(
           "absolute inset-0 flex flex-col justify-center items-center backdrop-blur-sm z-10",
@@ -420,6 +498,91 @@ export function PlaceholdersAndVanishInputDemo() {
             onSubmit={onSubmit}
             theme={theme}
           />
+        </div>
+      )}
+
+      {showClearModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
+          <div className={cn(
+            "p-6 rounded-lg shadow-lg max-w-sm w-full mx-4",
+            theme === 'light' ? "bg-white" : "bg-gray-800"
+          )}>
+            <h3 className={cn(
+              "text-lg font-semibold mb-4",
+              theme === 'light' ? "text-gray-900" : "text-white"
+            )}>
+              Clear Everything?
+            </h3>
+            <p className={cn(
+              "text-sm mb-6",
+              theme === 'light' ? "text-gray-600" : "text-gray-300"
+            )}>
+              This will reset the page and clear all generated content. This action cannot be undone.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowClearModal(false)}
+                className={cn(
+                  "px-4 py-2 rounded-md text-sm font-medium transition duration-200",
+                  theme === 'light'
+                    ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
+                    : "bg-gray-700 hover:bg-gray-600 text-white"
+                )}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-sm font-medium transition duration-200"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPublishModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
+          <div className={cn(
+            "p-6 rounded-lg shadow-lg max-w-sm w-full mx-4",
+            theme === 'light' ? "bg-white" : "bg-gray-800"
+          )}>
+            <h3 className={cn(
+              "text-lg font-semibold mb-4",
+              theme === 'light' ? "text-gray-900" : "text-white"
+            )}>
+              Publish Content?
+            </h3>
+            <p className={cn(
+              "text-sm mb-6",
+              theme === 'light' ? "text-gray-600" : "text-gray-300"
+            )}>
+              This will publish your generated content. Are you sure you want to proceed?
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowPublishModal(false)}
+                className={cn(
+                  "px-4 py-2 rounded-md text-sm font-medium transition duration-200",
+                  theme === 'light'
+                    ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
+                    : "bg-gray-700 hover:bg-gray-600 text-white"
+                )}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setShowPublishModal(false);
+                  downloadAsHTML();
+                }}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition duration-200"
+              >
+                Publish
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
