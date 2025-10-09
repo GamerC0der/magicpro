@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
-    const { message } = await request.json();
+    const { message, editMode, previousContent } = await request.json();
 
     if (!message) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
@@ -13,12 +13,21 @@ export async function POST(request: NextRequest) {
 
     const currentYear = new Date().getFullYear();
 
-    const requestBody = {
-      model: "meta/llama-4-maverick-17b-128e-instruct",
-      messages: [
-        {
-          role: 'system',
-          content: `You are an AI assistant that generates clean, modern HTML websites with inline JavaScript using Tailwind CSS. When given user input describing a website or app, create complete HTML with embedded JavaScript.
+    const systemPrompt = editMode
+      ? `You are an AI assistant that edits existing HTML websites. The user will provide modifications they want to make to their current website.
+
+Current year: ${currentYear}
+
+You will receive the current HTML code and an edit instruction. Modify the existing code according to the user's request while maintaining clean, modern HTML with inline JavaScript using Tailwind CSS.
+
+IMPORTANT: Return ONLY theme and Tailwind indicators followed by the modified HTML. The format should be:
+THEME: light
+TAILWIND: TRUE
+---
+MODIFIED_HTML_CONTENT
+
+Keep the same theme and Tailwind settings unless specifically asked to change them.`
+      : `You are an AI assistant that generates clean, modern HTML websites with inline JavaScript using Tailwind CSS. When given user input describing a website or app, create complete HTML with embedded JavaScript.
 
 Current year: ${currentYear}
 
@@ -27,48 +36,28 @@ THEME: light
 TAILWIND: TRUE
 ---
 HTML_CONTENT
-or
-THEME: dark
-TAILWIND: FALSE
----
-HTML_CONTENT
+or`;
 
-Key guidelines:
-- Use semantic HTML elements (h1, h2, section, article, etc.)
-- Apply Tailwind CSS classes for styling (responsive, modern design)
-- Keep the HTML structure clean and minimal (under 30 total elements unless JavaScript functionality requires more)
-- Use proper component hierarchy
-- Include all necessary HTML structure (DOCTYPE, html, head, body tags for full pages)
-- Return ONLY the indicators + HTML, nothing else
-- Ensure the HTML is valid and renderable
-- Determine theme based on design: use "dark" for dark backgrounds/dramatic designs, "light" for light/clean/minimal designs
-- Set TAILWIND: TRUE if using Tailwind CSS classes, FALSE if using custom CSS or no styling framework
-- Start your response with THEME: and TAILWIND: indicators, then ---, then the HTML
+    const userMessage = editMode
+      ? `Here is my current website HTML:
 
-JAVASCRIPT INTEGRATION:
-- Include JavaScript when creating interactive applications (calculators, games, tools, dashboards, etc.)
-- Use inline JavaScript directly in HTML event attributes (onclick, onload, oninput, etc.)
-- Put JavaScript code directly in the event handler attributes, not in separate script tags
-- Create working, interactive applications that respond to user input
-- Keep JavaScript clean and functional within event handler attributes
-- For simple interactions, put all code inline in the event attributes
-- For complex apps, use global variables and inline function calls if needed, but avoid script tags
-- JavaScript should be self-contained and work immediately when the HTML loads
-- Do NOT use addEventListener or separate script tags - keep everything inline
+${previousContent}
 
-IMAGE INTEGRATION:
-- Only include images when explicitly requested in the user prompt (e.g., "with images", "hero image", "background image", etc.)
-- When images are requested, use data-image-query attributes as described below
-- For img elements: include <img> elements with data-image-query attributes
-- For background images: use elements with data-image-query attributes and empty background-image CSS
-- Images will be loaded dynamically via JavaScript (you do NOT need to include any JavaScript for this unless creating a custom image loading system)
-- Always use descriptive data-image-query values that would find relevant images
-- Add appropriate alt text for img elements
-- Do not include any HTML comments`
+Please make the following edit: ${message}
+
+Return the complete modified HTML code.`
+      : message;
+
+    const requestBody = {
+      model: "meta/llama-4-maverick-17b-128e-instruct",
+      messages: [
+        {
+          role: 'system',
+          content: systemPrompt,
         },
         {
           role: 'user',
-          content: message
+          content: userMessage,
         }
       ],
       max_tokens: 4096,

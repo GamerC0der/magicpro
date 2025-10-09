@@ -22,7 +22,6 @@ export interface FaultyTerminalProps
   tint?: string;
   mouseReact?: boolean;
   mouseStrength?: number;
-  dpr?: number;
   pageLoadAnimation?: boolean;
   brightness?: number;
 }
@@ -92,7 +91,7 @@ float fbm(vec2 p)
   mat2 modify0 = rotate(time * 0.02);
   f += amp * noise(p);
   p = modify0 * p * 2.0;
-  amp *= 0.454545; // 1/2.2
+  amp *= 0.454545;
 
   mat2 modify1 = rotate(time * 0.02);
   f += amp * noise(p);
@@ -175,7 +174,7 @@ float displace(vec2 look)
 
 vec3 getColor(vec2 p){
 
-    float bar = step(mod(p.y + time * 20.0, 1.0), 0.2) * 0.4 + 1.0; // more efficient than ternary
+    float bar = step(mod(p.y + time * 20.0, 1.0), 0.2) * 0.4 + 1.0;
     bar *= uScanlineIntensity;
 
     float displacement = displace(p);
@@ -264,7 +263,6 @@ export default function FaultyTerminal({
   tint = "#ffffff",
   mouseReact = true,
   mouseStrength = 0.2,
-  dpr = Math.min(window.devicePixelRatio || 1, 2),
   pageLoadAnimation = true,
   brightness = 1,
   className,
@@ -301,7 +299,7 @@ export default function FaultyTerminal({
     const ctn = containerRef.current;
     if (!ctn) return;
 
-    const renderer = new Renderer({ dpr });
+    const renderer = new Renderer({ dpr: Math.min(window.devicePixelRatio || 1, 2) });
     rendererRef.current = renderer;
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 1);
@@ -414,7 +412,6 @@ export default function FaultyTerminal({
       timeOffsetRef.current = Math.random() * 100;
     };
   }, [
-    dpr,
     pause,
     timeScale,
     scale,

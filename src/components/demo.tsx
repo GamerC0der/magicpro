@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
+import { MagicWandContainer } from "@/components/ui/magic-wand";
 import { cn } from "@/lib/utils";
 import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer } from "lucide-react";
 
@@ -15,6 +16,7 @@ export function PlaceholdersAndVanishInputDemo() {
   const [inputValue, setInputValue] = useState('');
   const [showClearModal, setShowClearModal] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
+  const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
 
   const allExamples = [
     "A landing page for CookIO, an AI cooking recipe site.",
@@ -144,6 +146,195 @@ export function PlaceholdersAndVanishInputDemo() {
   const handleInputValueChange = (value: string) => {
     setInputValue(value);
   };
+  const onEditSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const message = inputValue || "";
+    console.log("edit submitted:", message);
+    if (message.trim() && latestAiMessage?.text) {
+      setMessages(prev => [...prev, { type: 'user', text: message }]);
+      setIsLoading(true);
+      setStreamingContent('');
+      setInputValue('');
+
+      try {
+        const response = await fetch('/api/generate-html', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message,
+            editMode: true,
+            previousContent: latestAiMessage.text
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`API error: ${response.status}`);
+        }
+
+        const reader = response.body?.getReader();
+        const decoder = new TextDecoder();
+        let accumulatedContent = '';
+        let lastUpdateContent = '';
+        let charCount = 0;
+        let themeDetected = false;
+        let tailwindDetected = false;
+
+        const injectTailwindIfNeeded = (content: string, usesTailwind: boolean) => {
+          if (!usesTailwind) return content;
+
+          if (content.includes('<head>')) {
+            return content.replace('<head>', '<head>\n    <script src="https://cdn.tailwindcss.com"></script>');
+          } else if (content.includes('<html>')) {
+            return content.replace('<html>', '<html>\n<head>\n    <script src="https://cdn.tailwindcss.com"></script>\n</head>');
+          }
+
+          return content;
+        };
+
+        const injectImageScript = (content: string) => {
+          const imageScript = `
+  <script>
+    async function loadImages() {
+      const imageElements = document.querySelectorAll('[data-image-query]');
+      for (const element of imageElements) {
+        const query = element.getAttribute('data-image-query');
+        try {
+          const response = await fetch('/api/search-images?q=' + encodeURIComponent(query));
+          const data = await response.json();
+          if (data.images && data.images.length > 0) {
+            const imageUrl = data.images[Math.floor(Math.random() * data.images.length)];
+            if (element.tagName.toLowerCase() === 'img') {
+              element.src = imageUrl;
+              element.classList.remove('hidden');
+            } else {
+              element.style.backgroundImage = 'url(' + imageUrl + ')';
+            }
+          }
+        } catch (error) {
+          console.error('Failed to load image:', error);
+        }
+      }
+    }
+
+    function disableLinks() {
+      const links = document.querySelectorAll('a[href]');
+      links.forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        });
+        link.style.cursor = 'default';
+        link.style.textDecoration = 'none';
+        link.style.color = 'inherit';
+      });
+    }
+
+    window.addEventListener('load', function() {
+      loadImages();
+      disableLinks();
+    });
+
+    const observer = new MutationObserver(function(mutations) {
+      mutations.forEach(function(mutation) {
+        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+          disableLinks();
+        }
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  </script>`;
+
+          let processedContent = content.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
+
+          if (processedContent.includes('</body>')) {
+            return processedContent.replace('</body>', imageScript + '\n</body>');
+          } else if (processedContent.includes('<body>')) {
+            return processedContent.replace('<body>', '<body>' + imageScript);
+          } else {
+            return processedContent + imageScript;
+          }
+        };
+
+        if (reader) {
+          while (true) {
+            const { done, value } = await reader.read();
+
+            if (done) break;
+
+            const chunk = decoder.decode(value, { stream: true });
+            accumulatedContent += chunk;
+            charCount += chunk.length;
+
+            if (!themeDetected) {
+              const streamingThemeMatch = accumulatedContent.match(/^THEME:\s*(light|dark)/i);
+              if (streamingThemeMatch) {
+                const detectedTheme = streamingThemeMatch[1].toLowerCase() as 'light' | 'dark';
+                setTheme(detectedTheme);
+                themeDetected = true;
+              }
+            }
+
+            if (!tailwindDetected) {
+              const tailwindMatch = accumulatedContent.match(/TAILWIND:\s*(TRUE|FALSE)/i);
+              if (tailwindMatch) {
+                const usesTailwindValue = tailwindMatch[1].toUpperCase() === 'TRUE';
+                setUsesTailwind(usesTailwindValue);
+                tailwindDetected = true;
+              }
+            }
+
+            let displayContent = accumulatedContent;
+            if (themeDetected && tailwindDetected) {
+              displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
+              displayContent = injectTailwindIfNeeded(displayContent, usesTailwind);
+              displayContent = injectImageScript(displayContent);
+            } else if (themeDetected) {
+              displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
+              displayContent = injectImageScript(displayContent);
+            }
+
+            const shouldUpdate = (
+              charCount <= 5 ||
+              (charCount - (charCount % 25)) !== ((charCount - chunk.length) - ((charCount - chunk.length) % 25))
+            );
+
+            if (shouldUpdate && displayContent !== lastUpdateContent) {
+              lastUpdateContent = displayContent;
+              setStreamingContent(displayContent);
+            }
+          }
+
+          let finalDisplayContent = accumulatedContent;
+          if (themeDetected && tailwindDetected) {
+            finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
+            finalDisplayContent = injectTailwindIfNeeded(finalDisplayContent, usesTailwind);
+            finalDisplayContent = injectImageScript(finalDisplayContent);
+          } else if (themeDetected) {
+            finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
+            finalDisplayContent = injectImageScript(finalDisplayContent);
+          }
+          setStreamingContent(finalDisplayContent);
+        }
+
+        let finalContent = injectTailwindIfNeeded(
+          accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '').trim(),
+          usesTailwind
+        );
+        finalContent = injectImageScript(finalContent);
+
+        setMessages(prev => [...prev, { type: 'ai', text: finalContent }]);
+      } catch (error) {
+        setMessages(prev => [...prev, { type: 'ai', text: '<p>Error: Could not generate HTML content</p>' }]);
+      } finally {
+        setIsLoading(false);
+        setStreamingContent('');
+      }
+    }
+  };
+
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const message = inputValue || "";
@@ -458,29 +649,22 @@ export function PlaceholdersAndVanishInputDemo() {
       )}
       {isSubmitted && (
         <>
-          {isLoading && streamingContent ? (
-            <>
-              <iframe
-                srcDoc={streamingContent}
-                className="absolute inset-0 w-full h-full border-0 blur-sm"
-                title="Generated webpage"
-                sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals allow-top-navigation allow-downloads"
-              />
-              <div className={cn(
-                "absolute inset-0 flex items-center justify-center text-xl backdrop-blur-sm",
-                theme === 'light' ? "text-gray-800 bg-white/70" : "text-white bg-black/50"
-              )}>
-                Generating...
+          {isLoading && (
+            <div className="absolute inset-0 overflow-hidden">
+              {streamingContent ? (
+                <iframe
+                  srcDoc={streamingContent}
+                  className="absolute inset-0 w-full h-full border-0 blur-sm"
+                  title="Generated webpage"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals allow-top-navigation allow-downloads"
+                />
+              ) : null}
+              <div className="absolute inset-0 flex items-center justify-center">
+                <MagicWandContainer isLoading={true} />
               </div>
-            </>
-          ) : isLoading && !streamingContent ? (
-            <div className={cn(
-              "absolute inset-0 flex items-center justify-center text-xl backdrop-blur-sm",
-              theme === 'light' ? "text-gray-800 bg-white/70" : "text-white bg-black/50"
-            )}>
-              Generating...
             </div>
-          ) : latestAiMessage ? (
+          )}
+          {!isLoading && latestAiMessage ? (
             <iframe
               srcDoc={latestAiMessage.text}
               className="absolute inset-0 w-full h-full border-0"
@@ -495,8 +679,10 @@ export function PlaceholdersAndVanishInputDemo() {
           <PlaceholdersAndVanishInput
             placeholders={placeholders}
             onChange={handleChange}
-            onSubmit={onSubmit}
+            onSubmit={onEditSubmit}
             theme={theme}
+            externalValue={inputValue}
+            onValueChange={handleInputValueChange}
           />
         </div>
       )}
@@ -580,6 +766,82 @@ export function PlaceholdersAndVanishInputDemo() {
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition duration-200"
               >
                 Publish
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <button
+        onClick={() => setShowDisclaimerModal(true)}
+        type="button"
+        className={cn(
+          "fixed bottom-4 right-4 z-50 h-8 w-8 rounded-full transition duration-200 flex items-center justify-center",
+          theme === 'light'
+            ? "bg-gray-200 hover:bg-gray-300 text-gray-600"
+            : "bg-zinc-700 hover:bg-zinc-600 text-gray-300"
+        )}
+        title="Disclaimer"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+      </button>
+
+      {showDisclaimerModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+          <div className={cn(
+            "max-w-md w-full rounded-lg shadow-lg max-h-[80vh] overflow-y-auto",
+            theme === 'light' ? "bg-white" : "bg-gray-800"
+          )}>
+            <div className={cn(
+              "p-6 border-b",
+              theme === 'light' ? "border-gray-200" : "border-gray-700"
+            )}>
+              <h3 className={cn(
+                "text-lg font-semibold",
+                theme === 'light' ? "text-gray-900" : "text-white"
+              )}>
+                AI Model Disclaimer
+              </h3>
+            </div>
+            <div className={cn(
+              "p-6 text-sm leading-relaxed",
+              theme === 'light' ? "text-gray-700" : "text-gray-300"
+            )}>
+              <p className="mb-4">
+                AI models generate responses and outputs based on complex algorithms and machine learning techniques, and those responses or outputs may be inaccurate, harmful, biased or indecent.
+              </p>
+              <p>
+                By testing this model, you assume the risk of any harm caused by any response or output of the model. Please do not upload any confidential information or personal data unless expressly permitted.
+              </p>
+            </div>
+            <div className={cn(
+              "p-6 border-t flex justify-end",
+              theme === 'light' ? "border-gray-200" : "border-gray-700"
+            )}>
+              <button
+                onClick={() => setShowDisclaimerModal(false)}
+                className={cn(
+                  "px-4 py-2 rounded-md text-sm font-medium transition duration-200",
+                  theme === 'light'
+                    ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
+                    : "bg-gray-700 hover:bg-gray-600 text-white"
+                )}
+              >
+                Close
               </button>
             </div>
           </div>
