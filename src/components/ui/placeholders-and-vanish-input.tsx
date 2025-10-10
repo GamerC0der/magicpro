@@ -11,6 +11,7 @@ export function PlaceholdersAndVanishInput({
   theme = 'dark',
   externalValue,
   onValueChange,
+  onSlashCommand,
 }: {
   placeholders: string[];
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -18,6 +19,7 @@ export function PlaceholdersAndVanishInput({
   theme?: 'light' | 'dark';
   externalValue?: string;
   onValueChange?: (value: string) => void;
+  onSlashCommand?: (command: string) => void;
 }) {
   const [currentPlaceholder, setCurrentPlaceholder] = useState(0);
 
@@ -55,6 +57,8 @@ export function PlaceholdersAndVanishInput({
   const [internalValue, setInternalValue] = useState("");
   const [animating, setAnimating] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [showSlashCommands, setShowSlashCommands] = useState(false);
+  const [slashCommands] = useState(['/Images']);
 
   const value = externalValue !== undefined ? externalValue : internalValue;
 
@@ -146,6 +150,21 @@ export function PlaceholdersAndVanishInput({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Tab" && showSlashCommands && slashCommands.length > 0) {
+      e.preventDefault();
+      const command = slashCommands[0]; 
+      setInternalValue(command);
+      onValueChange?.(command);
+      onSlashCommand?.(command);
+      setShowSlashCommands(false);
+      return;
+    }
+
+    if (e.key === "Escape" && showSlashCommands) {
+      setShowSlashCommands(false);
+      return;
+    }
+
     if (e.key === "Enter" && !animating) {
       vanishAndSubmit();
       if (onSubmit && inputRef.current?.form) {
@@ -209,9 +228,12 @@ export function PlaceholdersAndVanishInput({
       <input
         onChange={(e) => {
           if (!animating) {
-            setInternalValue(e.target.value);
-            onValueChange?.(e.target.value);
+            const newValue = e.target.value;
+            setInternalValue(newValue);
+            onValueChange?.(newValue);
             onChange?.(e);
+
+            setShowSlashCommands(newValue === "/");
           }
         }}
         onKeyDown={handleKeyDown}
@@ -258,6 +280,55 @@ export function PlaceholdersAndVanishInput({
           )}
         </AnimatePresence>
       </div>
+
+      {/* Slash Command Suggestions */}
+      <AnimatePresence>
+        {showSlashCommands && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="absolute top-full mt-2 w-full max-w-xl mx-auto z-50"
+          >
+            <div className={cn(
+              "rounded-lg border shadow-lg overflow-hidden",
+              theme === 'light'
+                ? "bg-white border-gray-200"
+                : "bg-zinc-800 border-zinc-700"
+            )}>
+              {slashCommands.map((command, index) => (
+                <div
+                  key={command}
+                  className={cn(
+                    "px-4 py-2 text-sm cursor-pointer flex items-center justify-between",
+                    theme === 'light'
+                      ? "text-gray-900 hover:bg-gray-50"
+                      : "text-white hover:bg-zinc-700"
+                  )}
+                  onClick={() => {
+                    setInternalValue(command);
+                    onValueChange?.(command);
+                    onSlashCommand?.(command);
+                    setShowSlashCommands(false);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <span>{command}</span>
+                  <span className={cn(
+                    "text-xs px-2 py-1 rounded",
+                    theme === 'light'
+                      ? "bg-gray-100 text-gray-600"
+                      : "bg-zinc-700 text-zinc-300"
+                  )}>
+                    Tab
+                  </span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </form>
   );
 }

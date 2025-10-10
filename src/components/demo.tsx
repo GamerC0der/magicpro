@@ -4,19 +4,31 @@ import { useState, useEffect, useCallback } from "react";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
 import { MagicWandContainer } from "@/components/ui/magic-wand";
 import { cn } from "@/lib/utils";
+import { useStreamingResponse } from "@/hooks/useStreamingResponse";
+import { ClearModal } from "@/components/modals/ClearModal";
+import { PublishModal } from "@/components/modals/PublishModal";
+import { DisclaimerModal } from "@/components/modals/DisclaimerModal";
 import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer } from "lucide-react";
 
 export function PlaceholdersAndVanishInputDemo() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [messages, setMessages] = useState<Array<{type: 'user' | 'ai', text: string}>>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [streamingContent, setStreamingContent] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [usesTailwind, setUsesTailwind] = useState<boolean>(true);
   const [inputValue, setInputValue] = useState('');
   const [showClearModal, setShowClearModal] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
+
+  const {
+    isLoading,
+    streamingContent,
+    processStreamingResponse,
+    setIsLoading,
+  } = useStreamingResponse({
+    onThemeDetected: setTheme,
+    onTailwindDetected: setUsesTailwind,
+  });
 
   const allExamples = [
     "A landing page for CookIO, an AI cooking recipe site.",
@@ -146,14 +158,34 @@ export function PlaceholdersAndVanishInputDemo() {
   const handleInputValueChange = (value: string) => {
     setInputValue(value);
   };
+
+  const handleSlashCommand = (command: string) => {
+    if (command === '/Images') {
+      console.log('Images command activated');
+    }
+  };
   const onEditSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const message = inputValue || "";
-    console.log("edit submitted:", message);
+    let message = inputValue || "";
+    let enableImages = false;
+    let imageSearchQuery = "";
+
+    if (message.trim().startsWith('/Images')) {
+      enableImages = true;
+      const afterCommand = message.trim().substring('/Images'.length).trim();
+
+      if (afterCommand) {
+        imageSearchQuery = afterCommand;
+        message = `Modify the website to include images related to: ${afterCommand}`;
+      } else {
+        message = message.trim().substring('/Images'.length).trim();
+      }
+    }
+
+    console.log("edit submitted:", message, enableImages ? `(with images${imageSearchQuery ? ` - search: "${imageSearchQuery}"` : ''})` : "");
     if (message.trim() && latestAiMessage?.text) {
-      setMessages(prev => [...prev, { type: 'user', text: message }]);
+      setMessages(prev => [...prev, { type: 'user', text: inputValue }]);
       setIsLoading(true);
-      setStreamingContent('');
       setInputValue('');
 
       try {
@@ -165,186 +197,46 @@ export function PlaceholdersAndVanishInputDemo() {
           body: JSON.stringify({
             message,
             editMode: true,
-            previousContent: latestAiMessage.text
+            previousContent: latestAiMessage.text,
+            enableImages,
+            imageSearchQuery
           }),
         });
 
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`);
-        }
-
-        const reader = response.body?.getReader();
-        const decoder = new TextDecoder();
-        let accumulatedContent = '';
-        let lastUpdateContent = '';
-        let charCount = 0;
-        let themeDetected = false;
-        let tailwindDetected = false;
-
-        const injectTailwindIfNeeded = (content: string, usesTailwind: boolean) => {
-          if (!usesTailwind) return content;
-
-          if (content.includes('<head>')) {
-            return content.replace('<head>', '<head>\n    <script src="https://cdn.tailwindcss.com"></script>');
-          } else if (content.includes('<html>')) {
-            return content.replace('<html>', '<html>\n<head>\n    <script src="https://cdn.tailwindcss.com"></script>\n</head>');
-          }
-
-          return content;
-        };
-
-        const injectImageScript = (content: string) => {
-          const imageScript = `
-  <script>
-    async function loadImages() {
-      const imageElements = document.querySelectorAll('[data-image-query]');
-      for (const element of imageElements) {
-        const query = element.getAttribute('data-image-query');
-        try {
-          const response = await fetch('/api/search-images?q=' + encodeURIComponent(query));
-          const data = await response.json();
-          if (data.images && data.images.length > 0) {
-            const imageUrl = data.images[Math.floor(Math.random() * data.images.length)];
-            if (element.tagName.toLowerCase() === 'img') {
-              element.src = imageUrl;
-              element.classList.remove('hidden');
-            } else {
-              element.style.backgroundImage = 'url(' + imageUrl + ')';
-            }
-          }
-        } catch (error) {
-          console.error('Failed to load image:', error);
-        }
-      }
-    }
-
-    function disableLinks() {
-      const links = document.querySelectorAll('a[href]');
-      links.forEach(link => {
-        link.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        });
-        link.style.cursor = 'default';
-        link.style.textDecoration = 'none';
-        link.style.color = 'inherit';
-      });
-    }
-
-    window.addEventListener('load', function() {
-      loadImages();
-      disableLinks();
-    });
-
-    const observer = new MutationObserver(function(mutations) {
-      mutations.forEach(function(mutation) {
-        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-          disableLinks();
-        }
-      });
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  </script>`;
-
-          let processedContent = content.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
-
-          if (processedContent.includes('</body>')) {
-            return processedContent.replace('</body>', imageScript + '\n</body>');
-          } else if (processedContent.includes('<body>')) {
-            return processedContent.replace('<body>', '<body>' + imageScript);
-          } else {
-            return processedContent + imageScript;
-          }
-        };
-
-        if (reader) {
-          while (true) {
-            const { done, value } = await reader.read();
-
-            if (done) break;
-
-            const chunk = decoder.decode(value, { stream: true });
-            accumulatedContent += chunk;
-            charCount += chunk.length;
-
-            if (!themeDetected) {
-              const streamingThemeMatch = accumulatedContent.match(/^THEME:\s*(light|dark)/i);
-              if (streamingThemeMatch) {
-                const detectedTheme = streamingThemeMatch[1].toLowerCase() as 'light' | 'dark';
-                setTheme(detectedTheme);
-                themeDetected = true;
-              }
-            }
-
-            if (!tailwindDetected) {
-              const tailwindMatch = accumulatedContent.match(/TAILWIND:\s*(TRUE|FALSE)/i);
-              if (tailwindMatch) {
-                const usesTailwindValue = tailwindMatch[1].toUpperCase() === 'TRUE';
-                setUsesTailwind(usesTailwindValue);
-                tailwindDetected = true;
-              }
-            }
-
-            let displayContent = accumulatedContent;
-            if (themeDetected && tailwindDetected) {
-              displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
-              displayContent = injectTailwindIfNeeded(displayContent, usesTailwind);
-              displayContent = injectImageScript(displayContent);
-            } else if (themeDetected) {
-              displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
-              displayContent = injectImageScript(displayContent);
-            }
-
-            const shouldUpdate = (
-              charCount <= 5 ||
-              (charCount - (charCount % 25)) !== ((charCount - chunk.length) - ((charCount - chunk.length) % 25))
-            );
-
-            if (shouldUpdate && displayContent !== lastUpdateContent) {
-              lastUpdateContent = displayContent;
-              setStreamingContent(displayContent);
-            }
-          }
-
-          let finalDisplayContent = accumulatedContent;
-          if (themeDetected && tailwindDetected) {
-            finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
-            finalDisplayContent = injectTailwindIfNeeded(finalDisplayContent, usesTailwind);
-            finalDisplayContent = injectImageScript(finalDisplayContent);
-          } else if (themeDetected) {
-            finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
-            finalDisplayContent = injectImageScript(finalDisplayContent);
-          }
-          setStreamingContent(finalDisplayContent);
-        }
-
-        let finalContent = injectTailwindIfNeeded(
-          accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '').trim(),
-          usesTailwind
-        );
-        finalContent = injectImageScript(finalContent);
-
+        const finalContent = await processStreamingResponse(response, usesTailwind);
         setMessages(prev => [...prev, { type: 'ai', text: finalContent }]);
       } catch (error) {
         setMessages(prev => [...prev, { type: 'ai', text: '<p>Error: Could not generate HTML content</p>' }]);
       } finally {
         setIsLoading(false);
-        setStreamingContent('');
       }
     }
   };
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const message = inputValue || "";
-    console.log("submitted:", message);
+    let message = inputValue || "";
+    let enableImages = false;
+    let imageSearchQuery = "";
+
+    if (message.trim().startsWith('/Images')) {
+      enableImages = true;
+      const afterCommand = message.trim().substring('/Images'.length).trim();
+
+      if (afterCommand) {
+        imageSearchQuery = afterCommand;
+        message = `Create a website featuring images related to: ${afterCommand}`;
+      } else {
+        message = message.trim().substring('/Images'.length).trim();
+      }
+    }
+
+    console.log("submitted:", message, enableImages ? `(with images${imageSearchQuery ? ` - search: "${imageSearchQuery}"` : ''})` : "");
     if (message.trim()) {
-      setMessages(prev => [...prev, { type: 'user', text: message }]);
+      setMessages(prev => [...prev, { type: 'user', text: inputValue }]);
       setIsSubmitted(true);
       document.body.classList.add('bg-hidden');
       setIsLoading(true);
-      setStreamingContent('');
       setTheme('dark');
       setUsesTailwind(true);
       setInputValue('');
@@ -355,171 +247,15 @@ export function PlaceholdersAndVanishInputDemo() {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ message }),
+          body: JSON.stringify({ message, enableImages, imageSearchQuery }),
         });
 
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`);
-        }
-
-        const reader = response.body?.getReader();
-        const decoder = new TextDecoder();
-        let accumulatedContent = '';
-        let lastUpdateContent = '';
-        let charCount = 0;
-        let themeDetected = false;
-        let tailwindDetected = false;
-
-        const injectTailwindIfNeeded = (content: string, usesTailwind: boolean) => {
-          if (!usesTailwind) return content;
-
-          if (content.includes('<head>')) {
-            return content.replace('<head>', '<head>\n    <script src="https://cdn.tailwindcss.com"></script>');
-          } else if (content.includes('<html>')) {
-            return content.replace('<html>', '<html>\n<head>\n    <script src="https://cdn.tailwindcss.com"></script>\n</head>');
-          }
-
-          return content;
-        };
-
-        const injectImageScript = (content: string) => {
-          const imageScript = `
-  <script>
-    async function loadImages() {
-      const imageElements = document.querySelectorAll('[data-image-query]');
-      for (const element of imageElements) {
-        const query = element.getAttribute('data-image-query');
-        try {
-          const response = await fetch('/api/search-images?q=' + encodeURIComponent(query));
-          const data = await response.json();
-          if (data.images && data.images.length > 0) {
-            const imageUrl = data.images[Math.floor(Math.random() * data.images.length)];
-            if (element.tagName.toLowerCase() === 'img') {
-              element.src = imageUrl;
-              element.classList.remove('hidden');
-            } else {
-              element.style.backgroundImage = 'url(' + imageUrl + ')';
-            }
-          }
-        } catch (error) {
-          console.error('Failed to load image:', error);
-        }
-      }
-    }
-
-    function disableLinks() {
-      const links = document.querySelectorAll('a[href]');
-      links.forEach(link => {
-        link.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        });
-        link.style.cursor = 'default';
-        link.style.textDecoration = 'none';
-        link.style.color = 'inherit';
-      });
-    }
-
-    window.addEventListener('load', function() {
-      loadImages();
-      disableLinks();
-    });
-
-    const observer = new MutationObserver(function(mutations) {
-      mutations.forEach(function(mutation) {
-        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-          disableLinks();
-        }
-      });
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  </script>`;
-
-          let processedContent = content.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
-
-          if (processedContent.includes('</body>')) {
-            return processedContent.replace('</body>', imageScript + '\n</body>');
-          } else if (processedContent.includes('<body>')) {
-            return processedContent.replace('<body>', '<body>' + imageScript);
-          } else {
-            return processedContent + imageScript;
-          }
-        };
-
-        if (reader) {
-          while (true) {
-            const { done, value } = await reader.read();
-
-            if (done) break;
-
-            const chunk = decoder.decode(value, { stream: true });
-            accumulatedContent += chunk;
-            charCount += chunk.length;
-
-            if (!themeDetected) {
-              const streamingThemeMatch = accumulatedContent.match(/^THEME:\s*(light|dark)/i);
-              if (streamingThemeMatch) {
-                const detectedTheme = streamingThemeMatch[1].toLowerCase() as 'light' | 'dark';
-                setTheme(detectedTheme);
-                themeDetected = true;
-              }
-            }
-
-            if (!tailwindDetected) {
-              const tailwindMatch = accumulatedContent.match(/TAILWIND:\s*(TRUE|FALSE)/i);
-              if (tailwindMatch) {
-                const usesTailwindValue = tailwindMatch[1].toUpperCase() === 'TRUE';
-                setUsesTailwind(usesTailwindValue);
-                tailwindDetected = true;
-              }
-            }
-
-            let displayContent = accumulatedContent;
-            if (themeDetected && tailwindDetected) {
-              displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
-              displayContent = injectTailwindIfNeeded(displayContent, usesTailwind);
-              displayContent = injectImageScript(displayContent);
-            } else if (themeDetected) {
-              displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
-              displayContent = injectImageScript(displayContent);
-            }
-
-            const shouldUpdate = (
-              charCount <= 5 ||
-              (charCount - (charCount % 25)) !== ((charCount - chunk.length) - ((charCount - chunk.length) % 25))
-            );
-
-            if (shouldUpdate && displayContent !== lastUpdateContent) {
-              lastUpdateContent = displayContent;
-              setStreamingContent(displayContent);
-            }
-          }
-
-          let finalDisplayContent = accumulatedContent;
-          if (themeDetected && tailwindDetected) {
-            finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
-            finalDisplayContent = injectTailwindIfNeeded(finalDisplayContent, usesTailwind);
-            finalDisplayContent = injectImageScript(finalDisplayContent);
-          } else if (themeDetected) {
-            finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
-            finalDisplayContent = injectImageScript(finalDisplayContent);
-          }
-          setStreamingContent(finalDisplayContent);
-        }
-
-        let finalContent = injectTailwindIfNeeded(
-          accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '').trim(),
-          usesTailwind
-        );
-        finalContent = injectImageScript(finalContent);
-
+        const finalContent = await processStreamingResponse(response, usesTailwind);
         setMessages(prev => [...prev, { type: 'ai', text: finalContent }]);
       } catch (error) {
         setMessages(prev => [...prev, { type: 'ai', text: '<p>Error: Could not generate HTML content</p>' }]);
       } finally {
         setIsLoading(false);
-        setStreamingContent('');
       }
     }
   };
@@ -625,6 +361,7 @@ export function PlaceholdersAndVanishInputDemo() {
               theme={theme}
               externalValue={inputValue}
               onValueChange={handleInputValueChange}
+              onSlashCommand={handleSlashCommand}
             />
           </div>
           <div className="flex flex-wrap justify-center gap-2">
@@ -683,94 +420,27 @@ export function PlaceholdersAndVanishInputDemo() {
             theme={theme}
             externalValue={inputValue}
             onValueChange={handleInputValueChange}
+            onSlashCommand={handleSlashCommand}
           />
         </div>
       )}
 
-      {showClearModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
-          <div className={cn(
-            "p-6 rounded-lg shadow-lg max-w-sm w-full mx-4",
-            theme === 'light' ? "bg-white" : "bg-gray-800"
-          )}>
-            <h3 className={cn(
-              "text-lg font-semibold mb-4",
-              theme === 'light' ? "text-gray-900" : "text-white"
-            )}>
-              Clear Everything?
-            </h3>
-            <p className={cn(
-              "text-sm mb-6",
-              theme === 'light' ? "text-gray-600" : "text-gray-300"
-            )}>
-              This will reset the page and clear all generated content. This action cannot be undone.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setShowClearModal(false)}
-                className={cn(
-                  "px-4 py-2 rounded-md text-sm font-medium transition duration-200",
-                  theme === 'light'
-                    ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
-                    : "bg-gray-700 hover:bg-gray-600 text-white"
-                )}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => window.location.reload()}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-sm font-medium transition duration-200"
-              >
-                Clear
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ClearModal
+        isOpen={showClearModal}
+        onClose={() => setShowClearModal(false)}
+        onConfirm={() => window.location.reload()}
+        theme={theme}
+      />
 
-      {showPublishModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
-          <div className={cn(
-            "p-6 rounded-lg shadow-lg max-w-sm w-full mx-4",
-            theme === 'light' ? "bg-white" : "bg-gray-800"
-          )}>
-            <h3 className={cn(
-              "text-lg font-semibold mb-4",
-              theme === 'light' ? "text-gray-900" : "text-white"
-            )}>
-              Publish Content?
-            </h3>
-            <p className={cn(
-              "text-sm mb-6",
-              theme === 'light' ? "text-gray-600" : "text-gray-300"
-            )}>
-              This will publish your generated content. Are you sure you want to proceed?
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setShowPublishModal(false)}
-                className={cn(
-                  "px-4 py-2 rounded-md text-sm font-medium transition duration-200",
-                  theme === 'light'
-                    ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
-                    : "bg-gray-700 hover:bg-gray-600 text-white"
-                )}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
+      <PublishModal
+        isOpen={showPublishModal}
+        onClose={() => setShowPublishModal(false)}
+        onConfirm={() => {
                   setShowPublishModal(false);
                   downloadAsHTML();
                 }}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition duration-200"
-              >
-                Publish
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        theme={theme}
+      />
 
       <button
         onClick={() => setShowDisclaimerModal(true)}
@@ -800,53 +470,11 @@ export function PlaceholdersAndVanishInputDemo() {
         </svg>
       </button>
 
-      {showDisclaimerModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
-          <div className={cn(
-            "max-w-md w-full rounded-lg shadow-lg max-h-[80vh] overflow-y-auto",
-            theme === 'light' ? "bg-white" : "bg-gray-800"
-          )}>
-            <div className={cn(
-              "p-6 border-b",
-              theme === 'light' ? "border-gray-200" : "border-gray-700"
-            )}>
-              <h3 className={cn(
-                "text-lg font-semibold",
-                theme === 'light' ? "text-gray-900" : "text-white"
-              )}>
-                AI Model Disclaimer
-              </h3>
-            </div>
-            <div className={cn(
-              "p-6 text-sm leading-relaxed",
-              theme === 'light' ? "text-gray-700" : "text-gray-300"
-            )}>
-              <p className="mb-4">
-                AI models generate responses and outputs based on complex algorithms and machine learning techniques, and those responses or outputs may be inaccurate, harmful, biased or indecent.
-              </p>
-              <p>
-                By testing this model, you assume the risk of any harm caused by any response or output of the model. Please do not upload any confidential information or personal data unless expressly permitted.
-              </p>
-            </div>
-            <div className={cn(
-              "p-6 border-t flex justify-end",
-              theme === 'light' ? "border-gray-200" : "border-gray-700"
-            )}>
-              <button
-                onClick={() => setShowDisclaimerModal(false)}
-                className={cn(
-                  "px-4 py-2 rounded-md text-sm font-medium transition duration-200",
-                  theme === 'light'
-                    ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
-                    : "bg-gray-700 hover:bg-gray-600 text-white"
-                )}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DisclaimerModal
+        isOpen={showDisclaimerModal}
+        onClose={() => setShowDisclaimerModal(false)}
+        theme={theme}
+      />
     </div>
   );
 }

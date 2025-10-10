@@ -1,0 +1,61 @@
+"use client";
+
+import { cn } from "@/lib/utils";
+
+interface DisclaimerModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  theme: 'light' | 'dark';
+}
+
+export function DisclaimerModal({ isOpen, onClose, theme }: DisclaimerModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+      <div className={cn(
+        "max-w-md w-full rounded-lg shadow-lg max-h-[80vh] overflow-y-auto",
+        theme === 'light' ? "bg-white" : "bg-gray-800"
+      )}>
+        <div className={cn(
+          "p-6 border-b",
+          theme === 'light' ? "border-gray-200" : "border-gray-700"
+        )}>
+          <h3 className={cn(
+            "text-lg font-semibold",
+            theme === 'light' ? "text-gray-900" : "text-white"
+          )}>
+            AI Model Disclaimer
+          </h3>
+        </div>
+        <div className={cn(
+          "p-6 text-sm leading-relaxed",
+          theme === 'light' ? "text-gray-700" : "text-gray-300"
+        )}>
+          <p className="mb-4">
+            AI models generate responses and outputs based on complex algorithms and machine learning techniques, and those responses or outputs may be inaccurate, harmful, biased or indecent.
+          </p>
+          <p>
+            By testing this model, you assume the risk of any harm caused by any response or output of the model. Please do not upload any confidential information or personal data unless expressly permitted.
+          </p>
+        </div>
+        <div className={cn(
+          "p-6 border-t flex justify-end",
+          theme === 'light' ? "border-gray-200" : "border-gray-700"
+        )}>
+          <button
+            onClick={onClose}
+            className={cn(
+              "px-4 py-2 rounded-md text-sm font-medium transition duration-200",
+              theme === 'light'
+                ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
+                : "bg-gray-700 hover:bg-gray-600 text-white"
+            )}
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
