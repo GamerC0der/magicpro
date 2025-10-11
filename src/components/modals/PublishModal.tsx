@@ -15,8 +15,9 @@ export function PublishModal({ isOpen, onClose, onConfirm, theme }: PublishModal
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
       <div className={cn(
-        "p-6 rounded-lg shadow-lg max-w-sm w-full mx-4",
-        theme === 'light' ? "bg-white" : "bg-gray-800"
+        "p-6 rounded-lg shadow-2xl max-w-sm w-full mx-4",
+        "backdrop-blur-2xl border border-white/20",
+        theme === 'light' ? "bg-white/80" : "bg-gray-800/80"
       )}>
         <h3 className={cn(
           "text-lg font-semibold mb-4",
@@ -34,17 +35,24 @@ export function PublishModal({ isOpen, onClose, onConfirm, theme }: PublishModal
           <button
             onClick={onClose}
             className={cn(
-              "px-4 py-2 rounded-md text-sm font-medium transition duration-200",
+              "px-4 py-2 rounded-md text-sm font-medium transition-all duration-300",
+              "backdrop-blur-2xl bg-white/10 hover:bg-white/20 border border-white/20 hover:border-white/30",
+              "shadow-lg hover:shadow-xl hover:scale-105 active:scale-95",
               theme === 'light'
-                ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
-                : "bg-gray-700 hover:bg-gray-600 text-white"
+                ? "text-gray-900 hover:text-black"
+                : "text-white hover:text-gray-100"
             )}
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition duration-200"
+            className={cn(
+              "px-4 py-2 rounded-md text-sm font-medium transition-all duration-300",
+              "backdrop-blur-2xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/30 hover:border-blue-400/50",
+              "shadow-lg hover:shadow-xl hover:scale-105 active:scale-95",
+              "text-blue-100 hover:text-white"
+            )}
           >
             Publish
           </button>

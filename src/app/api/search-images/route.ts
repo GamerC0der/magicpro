@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 async function searchImages(searchTerm: string): Promise<string[]> {
-  const wikiUrl = `https://commons.wikimedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(searchTerm)}&limit=10&namespace=6&format=json&origin=*`;
   const response = await fetch(wikiUrl, {
     headers: {
-      'User-Agent': 'MagicPro/1.0 (https://github.com/matthewfoote/magicpro)'
     }
   });
   if (!response.ok) {
@@ -16,10 +14,8 @@ async function searchImages(searchTerm: string): Promise<string[]> {
     return [];
   }
   const titlesParam = titles.slice(0, 5).map((title: string) => encodeURIComponent(title)).join('|');
-  const imageUrl = `https://commons.wikimedia.org/w/api.php?action=query&titles=${titlesParam}&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
   const imageResponse = await fetch(imageUrl, {
     headers: {
-      'User-Agent': 'MagicPro/1.0 (https://github.com/matthewfoote/magicpro)'
     }
   });
   if (!imageResponse.ok) {

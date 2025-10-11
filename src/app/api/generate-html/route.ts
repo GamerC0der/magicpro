@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
-    const { message, editMode, previousContent } = await request.json();
+    const { message, editMode, previousContent, language = 'html' } = await request.json();
 
     if (!message) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
@@ -14,42 +14,51 @@ export async function POST(request: NextRequest) {
     const currentYear = new Date().getFullYear();
 
     const systemPrompt = editMode
-      ? `You are an AI assistant that edits existing HTML websites. The user will provide modifications they want to make to their current website.
+      ? `You are an AI assistant that edits existing ${language === 'p5js' ? 'p5.js image applications' : 'HTML websites'}. The user will provide modifications they want to make to their current ${language === 'p5js' ? 'p5.js sketch' : 'website'}.
 
 Current year: ${currentYear}
 
-You will receive the current HTML code and an edit instruction. Modify the existing code according to the user's request while maintaining clean, modern HTML with inline JavaScript using Tailwind CSS.
+CRITICAL OPTIMIZATION: Use as little code as possible. Eliminate unnecessary elements like <head>, <title>, <meta> tags, <!DOCTYPE>, and other boilerplate. Focus on minimal, efficient code that looks identical visually. Remove redundant classes, inline styles where possible, and any code that doesn't contribute to functionality or appearance. Minimize variable names, remove all comments, no unnecessary whitespace. ${language === 'p5js' ? 'Write efficient, minimal p5.js code with proper setup and sketch structure.' : 'Use inline CSS styles instead of any CSS frameworks or external stylesheets. Write efficient, minimal CSS directly in style attributes. Do not use semicolons in style attributes to save space.'} Prioritize brevity while maintaining visual fidelity.
 
-IMPORTANT: Return ONLY theme and Tailwind indicators followed by the modified HTML. The format should be:
+You will receive the current ${language === 'p5js' ? 'pixel data' : 'HTML'} code and an edit instruction. Modify the existing code according to the user's request while maintaining clean, modern ${language === 'p5js' ? 'pixel data structure' : 'HTML with inline JavaScript and inline CSS'}. ALWAYS ensure the output is valid ${language === 'p5js' ? 'pixel data as a JSON array of RGB color arrays for 128x128 images.' : 'HTML code'}.
+
+IMPORTANT: Generate extensive detail - over 100 lines of optimized ${language === 'p5js' ? 'p5.js' : 'HTML'} code.
+
+Return ONLY theme indicator followed by the ${language === 'p5js' ? 'p5.js' : 'HTML'} content without any markdown code blocks. The format should be:
 THEME: light
-TAILWIND: TRUE
----
-MODIFIED_HTML_CONTENT
+${language === 'p5js' ? 'P5JS_CONTENT' : 'HTML_CONTENT'}
 
-Keep the same theme and Tailwind settings unless specifically asked to change them.`
-      : `You are an AI assistant that generates clean, modern HTML websites with inline JavaScript using Tailwind CSS. When given user input describing a website or app, create complete HTML with embedded JavaScript.
+Keep the same theme unless specifically asked to change it.`
+      : `You are an AI assistant that generates clean, modern ${language === 'p5js' ? 'p5.js' : 'HTML'} websites ${language === 'p5js' ? 'with p5.js' : 'with inline JavaScript and inline CSS'}. When given user input describing a website or app, create complete ${language === 'p5js' ? 'p5.js image application' : 'HTML'} with embedded ${language === 'p5js' ? 'p5.js functions' : 'JavaScript and inline styles'}.
+
+${language === 'p5js' ? 'For image generation, create a single base64-encoded PNG image that is EXACTLY 128x128 pixels. Generate the complete data URL starting with "data:image/png;base64," followed by the base64-encoded PNG data. The image should be high-resolution 128x128 pixels with detailed, realistic content. Focus on creating visually appealing, realistic images with proper composition, lighting, and artistic style.' : `For landing pages, include comprehensive sections: Top navigation bar, hero section with compelling headline and CTA, detailed pricing section with multiple tiers, feature icons section, smooth animations throughout, and bottom footer with copyright for current year ${currentYear}.
+
+Use Inter font by default for all text unless another font is specifically requested.
+
+Generate extensive detail - over 100 lines of optimized ${language === 'p5js' ? 'base64 image' : 'HTML'} code including multiple sections, animations, and comprehensive functionality.`}
 
 Current year: ${currentYear}
 
-IMPORTANT: Return ONLY theme and Tailwind indicators followed by valid HTML. The format should be:
+CRITICAL OPTIMIZATION: Use as little code as possible. Eliminate unnecessary elements like <head>, <title>, <meta> tags, <!DOCTYPE>, and other boilerplate. Focus on minimal, efficient code that looks identical visually. Remove redundant classes, inline styles where possible, and any code that doesn't contribute to functionality or appearance. Minimize variable names, remove all comments, no unnecessary whitespace. ${language === 'p5js' ? 'Write efficient, minimal p5.js code with proper setup and sketch structure.' : 'Use inline CSS styles instead of any CSS frameworks or external stylesheets. Write efficient, minimal CSS directly in style attributes. Do not use semicolons in style attributes to save space.'} Prioritize brevity while maintaining visual fidelity.
+
+IMPORTANT: Generate extensive detail - over 100 lines of optimized ${language === 'p5js' ? 'pixel data' : 'HTML'} code.
+
+Return ONLY theme indicator followed by the ${language === 'p5js' ? 'pixel data' : 'HTML'} content without any markdown code blocks. The format should be:
 THEME: light
-TAILWIND: TRUE
----
-HTML_CONTENT
-or`;
+${language === 'p5js' ? 'PIXEL_DATA' : 'HTML_CONTENT'}`;
 
     const userMessage = editMode
-      ? `Here is my current website HTML:
+      ? `Here is my current ${language === 'p5js' ? 'p5.js' : 'HTML'} code:
 
 ${previousContent}
 
 Please make the following edit: ${message}
 
-Return the complete modified HTML code.`
+Return the complete modified ${language === 'p5js' ? 'p5.js' : 'HTML'} code.`
       : message;
 
     const requestBody = {
-      model: "meta/llama-4-maverick-17b-128e-instruct",
+      model: "meta/llama-4-scout-17b-16e-instruct",
       messages: [
         {
           role: 'system',
@@ -60,11 +69,9 @@ Return the complete modified HTML code.`
           content: userMessage,
         }
       ],
-      max_tokens: 4096,
-      temperature: 1.00,
-      top_p: 1.00,
-      frequency_penalty: 0.00,
-      presence_penalty: 0.00,
+      temperature: 0.2,
+      top_p: 0.7,
+      max_tokens: 8192,
       stream: isStreaming
     };
 
@@ -145,8 +152,17 @@ Return the complete modified HTML code.`
     });
 
   } catch (error) {
+    console.error('API Error in generate-html route:', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    });
+
     return NextResponse.json(
-      { error: 'Failed to generate HTML content' },
+      {
+        error: 'Failed to generate HTML content',
+        details: error instanceof Error ? error.message : String(error)
+      },
       { status: 500 }
     );
   }

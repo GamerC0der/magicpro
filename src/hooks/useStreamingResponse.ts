@@ -61,12 +61,8 @@ export function useStreamingResponse(options: StreamingResponseOptions = {}) {
           }
 
           let displayContent = accumulatedContent;
-          if (themeDetected && tailwindDetected) {
-            displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
-            displayContent = injectTailwindIfNeeded(displayContent, usesTailwind);
-            displayContent = injectImageScript(displayContent);
-          } else if (themeDetected) {
-            displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
+          if (themeDetected) {
+            displayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*/i, '');
             displayContent = injectImageScript(displayContent);
           }
 
@@ -83,12 +79,8 @@ export function useStreamingResponse(options: StreamingResponseOptions = {}) {
         }
 
         let finalDisplayContent = accumulatedContent;
-        if (themeDetected && tailwindDetected) {
-          finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*TAILWIND:\s*(TRUE|FALSE)\s*---\s*/i, '');
-          finalDisplayContent = injectTailwindIfNeeded(finalDisplayContent, usesTailwind);
-          finalDisplayContent = injectImageScript(finalDisplayContent);
-        } else if (themeDetected) {
-          finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*---\s*/i, '');
+        if (themeDetected) {
+          finalDisplayContent = accumulatedContent.replace(/^THEME:\s*(light|dark)\s*/i, '');
           finalDisplayContent = injectImageScript(finalDisplayContent);
         }
 

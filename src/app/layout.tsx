@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "MagicPro",
-  description: "Ask MagicPro anything",
+  description: "Generate websites and applications with AI",
 };
 
 export default function RootLayout({

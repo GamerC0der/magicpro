@@ -78,9 +78,7 @@ export function injectTailwindIfNeeded(content: string, usesTailwind: boolean) {
   if (!usesTailwind) return content;
 
   if (content.includes('<head>')) {
-    return content.replace('<head>', '<head>\n    <script src="https://cdn.tailwindcss.com"></script>');
   } else if (content.includes('<html>')) {
-    return content.replace('<html>', '<html>\n<head>\n    <script src="https://cdn.tailwindcss.com"></script>\n</head>');
   }
 
   return content;

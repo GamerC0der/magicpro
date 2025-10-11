@@ -8,7 +8,7 @@ import { useStreamingResponse } from "@/hooks/useStreamingResponse";
 import { ClearModal } from "@/components/modals/ClearModal";
 import { PublishModal } from "@/components/modals/PublishModal";
 import { DisclaimerModal } from "@/components/modals/DisclaimerModal";
-import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer } from "lucide-react";
+import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer, Code } from "lucide-react";
 
 export function PlaceholdersAndVanishInputDemo() {
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -265,11 +265,14 @@ export function PlaceholdersAndVanishInputDemo() {
   const downloadAsHTML = () => {
     if (!latestAiMessage?.text) return;
 
-    const blob = new Blob([latestAiMessage.text], { type: 'text/html' });
+    const fileName = 'generated-page.html';
+    const mimeType = 'text/html';
+
+    const blob = new Blob([latestAiMessage.text], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'generated-page.html';
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -285,15 +288,16 @@ export function PlaceholdersAndVanishInputDemo() {
         onClick={() => setShowClearModal(true)}
         type="button"
         className={cn(
-          "absolute top-4 right-4 z-50 h-8 w-8 rounded-full transition duration-200 flex items-center justify-center",
+          "absolute top-4 right-4 z-50 h-10 w-10 rounded-full transition-all duration-300 flex items-center justify-center",
+          "backdrop-blur-3xl bg-white/5 hover:bg-white/10",
+          "shadow-2xl hover:shadow-3xl hover:scale-110 active:scale-95",
           theme === 'light'
-            ? "bg-gray-200 hover:bg-gray-300"
-            : "bg-zinc-700 hover:bg-zinc-600"
+            ? "text-gray-700 hover:text-gray-900"
+            : "text-gray-200 hover:text-white"
         )}
         title="Clear and reset"
       >
         <svg
-          xmlns="http://www.w3.org/2000/svg"
           width="16"
           height="16"
           viewBox="0 0 24 24"
@@ -315,16 +319,18 @@ export function PlaceholdersAndVanishInputDemo() {
         <button
           onClick={() => setShowPublishModal(true)}
           type="button"
-          className={cn(
-            "absolute top-4 left-4 z-50 h-8 px-3 rounded-full transition duration-200 flex items-center gap-2",
-            theme === 'light'
-              ? "bg-gray-200 hover:bg-gray-300 text-gray-900"
-              : "bg-zinc-700 hover:bg-zinc-600 text-white"
-          )}
+        className={cn(
+          "absolute top-4 left-4 z-50 h-10 px-4 rounded-full transition-all duration-300 flex items-center gap-2",
+          "backdrop-blur-3xl bg-white/5 hover:bg-white/10",
+          "shadow-2xl hover:shadow-3xl hover:scale-105 active:scale-95",
+          "font-medium",
+          theme === 'light'
+            ? "text-gray-900 hover:text-black"
+            : "text-white hover:text-gray-100"
+        )}
           title="Publish"
         >
           <svg
-            xmlns="http://www.w3.org/2000/svg"
             width="14"
             height="14"
             viewBox="0 0 24 24"
@@ -347,8 +353,8 @@ export function PlaceholdersAndVanishInputDemo() {
 
       {!isSubmitted && (
         <div className={cn(
-          "absolute inset-0 flex flex-col justify-center items-center backdrop-blur-sm z-10",
-          theme === 'light' ? "bg-white/70" : "bg-black/50"
+          "absolute inset-0 flex flex-col justify-center items-center z-10",
+          theme === 'light' ? "bg-white/90" : "bg-black/70"
         )}>
           <h2 className="mb-4 sm:mb-8 text-xl sm:text-4xl text-white">
             Ask Magic<strong>Pro</strong>
@@ -374,7 +380,7 @@ export function PlaceholdersAndVanishInputDemo() {
                   onClick={() => {
                     handleInputValueChange(example);
                   }}
-                  className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-full text-sm transition-colors backdrop-blur-sm border border-white/20"
+                  className="flex items-center gap-2 px-4 py-2 bg-white/15 hover:bg-white/25 text-white rounded-full text-sm transition-all duration-300 backdrop-blur-md border border-white/25 hover:border-white/40 shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
                 >
                   <IconComponent size={16} />
                   {shortTitle}
@@ -446,15 +452,16 @@ export function PlaceholdersAndVanishInputDemo() {
         onClick={() => setShowDisclaimerModal(true)}
         type="button"
         className={cn(
-          "fixed bottom-4 right-4 z-50 h-8 w-8 rounded-full transition duration-200 flex items-center justify-center",
+          "fixed bottom-4 right-4 z-50 h-10 w-10 rounded-full transition-all duration-300 flex items-center justify-center",
+          "backdrop-blur-3xl bg-white/5 hover:bg-white/10",
+          "shadow-2xl hover:shadow-3xl hover:scale-110 active:scale-95",
           theme === 'light'
-            ? "bg-gray-200 hover:bg-gray-300 text-gray-600"
-            : "bg-zinc-700 hover:bg-zinc-600 text-gray-300"
+            ? "text-gray-700 hover:text-gray-900"
+            : "text-gray-200 hover:text-white"
         )}
         title="Disclaimer"
       >
         <svg
-          xmlns="http://www.w3.org/2000/svg"
           width="16"
           height="16"
           viewBox="0 0 24 24"

@@ -211,17 +211,24 @@ export function PlaceholdersAndVanishInput({
   return (
     <form
       className={cn(
-        "w-full relative max-w-xl mx-auto h-12 rounded-full overflow-hidden shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),_0px_1px_0px_0px_rgba(25,28,33,0.02),_0px_0px_0px_1px_rgba(25,28,33,0.08)] transition duration-200",
+        "w-full relative max-w-xl mx-auto h-14 rounded-full overflow-hidden transition-all duration-300",
+        "backdrop-blur-2xl border-2 shadow-2xl hover:shadow-3xl",
         theme === 'light'
-          ? value ? "bg-gray-50" : "bg-white"
-          : value ? "bg-zinc-700" : "bg-zinc-800"
+          ? value
+            ? "bg-white/20 hover:bg-white/30 border-white/30 hover:border-white/50"
+            : "bg-white/15 hover:bg-white/25 border-white/25 hover:border-white/40"
+          : value
+            ? "bg-zinc-800/60 hover:bg-zinc-800/70 border-zinc-600/50 hover:border-zinc-500/60"
+            : "bg-zinc-900/40 hover:bg-zinc-800/50 border-zinc-700/40 hover:border-zinc-600/50"
       )}
       onSubmit={handleSubmit}
     >
       <canvas
         className={cn(
-          "absolute pointer-events-none  text-base transform scale-50 top-[20%] left-2 sm:left-8 origin-top-left filter invert dark:invert-0 pr-20",
-          !animating ? "opacity-0" : "opacity-100"
+          "absolute pointer-events-none text-base transform scale-50 top-[20%] left-2 sm:left-8 origin-top-left pr-20",
+          "drop-shadow-lg filter transition-all duration-300",
+          !animating ? "opacity-0 scale-0" : "opacity-100 scale-100",
+          theme === 'light' ? "invert" : "invert-0"
         )}
         ref={canvasRef}
       />
@@ -242,8 +249,9 @@ export function PlaceholdersAndVanishInput({
         type="text"
         placeholder={submitted ? "Enter your prompt..." : ""}
         className={cn(
-          "w-full relative text-sm sm:text-base z-50 border-none bg-transparent h-full rounded-full focus:outline-none focus:ring-0 pl-4 sm:pl-10 pr-4",
-          theme === 'light' ? "text-black" : "text-white",
+          "w-full relative text-sm sm:text-base z-50 border-none h-full rounded-full focus:outline-none focus:ring-0 pl-4 sm:pl-10 pr-4",
+          "placeholder:text-gray-400/70 focus:placeholder:text-gray-300/50 transition-all duration-300",
+          theme === 'light' ? "text-gray-900 placeholder:text-gray-500/70" : "text-white placeholder:text-gray-300/70",
           animating && "text-transparent"
         )}
       />
