@@ -66,7 +66,6 @@ export async function POST(request: NextRequest) {
         login: userInfo.login,
         name: userInfo.name,
         avatar_url: userInfo.avatar_url,
-        accessToken, 
       }
     });
 

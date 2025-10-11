@@ -289,7 +289,6 @@ export function PlaceholdersAndVanishInput({
         </AnimatePresence>
       </div>
 
-      {/* Slash Command Suggestions */}
       <AnimatePresence>
         {showSlashCommands && (
           <motion.div

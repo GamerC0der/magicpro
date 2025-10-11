@@ -6,9 +6,11 @@ interface DeployModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  theme: 'light' | 'dark';
+  repoName: string;
 }
 
-export function DeployModal({ isOpen, onClose, onConfirm }: DeployModalProps) {
+export function DeployModal({ isOpen, onClose, onConfirm, theme, repoName }: DeployModalProps) {
   if (!isOpen) return null;
 
   return (
@@ -22,13 +24,13 @@ export function DeployModal({ isOpen, onClose, onConfirm }: DeployModalProps) {
           "text-lg font-semibold mb-4",
           "text-white"
         )}>
-          Deploy to GitHub?
+          Deploy to MagicCloud
         </h3>
         <p className={cn(
           "text-sm mb-6",
           "text-gray-300"
         )}>
-          This will open your generated content on GitHub. Are you sure you want to proceed?
+          This creates a shareable link on MagicCloud.
         </p>
         <div className="flex gap-3 justify-end">
           <button
