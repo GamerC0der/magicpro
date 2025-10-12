@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Editor from '@monaco-editor/react';
 import { ClearModal } from '@/components/modals/ClearModal';
+import { Bot, Send } from 'lucide-react';
+import { useStreamingResponse } from '@/hooks/useStreamingResponse';
 
 export default function EditPage() {
   const [html, setHtml] = useState(`<!DOCTYPE html>
@@ -42,6 +44,26 @@ export default function EditPage() {
 </body>
 </html>`);
   const [showClearModal, setShowClearModal] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  const [chatMessages, setChatMessages] = useState<Array<{type: 'user' | 'ai', text: string}>>([]);
+  const [chatInput, setChatInput] = useState('');
+
+  const {
+    isLoading: isChatLoading,
+    streamingContent: streamingChatContent,
+    processStreamingResponse: processChatResponse,
+  } = useStreamingResponse({
+    onStreamingContent: (content: string) => {
+      const htmlMatch = content.match(/```html\s*([\s\S]*)$/);
+      if (htmlMatch) {
+        const htmlContent = htmlMatch[1].trim();
+        if (htmlContent.length > 50) {
+          setHtml(htmlContent);
+        }
+      }
+    }
+  });
+
 
   const handleEditorChange = (value: string | undefined) => {
     if (value !== undefined) {
@@ -54,10 +76,73 @@ export default function EditPage() {
     setShowClearModal(false);
   };
 
+  const handleSendMessage = async () => {
+    if (chatInput.trim()) {
+      const userMessage = chatInput.trim();
+      setChatMessages(prev => [...prev, { type: 'user', text: userMessage }]);
+      setChatInput('');
+
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: userMessage,
+            currentHtml: html,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`API error: ${response.status}`);
+        }
+
+        setChatMessages(prev => [...prev, { type: 'ai', text: '' }]);
+
+        let finalContent = await processChatResponse(response);
+
+        const htmlMatch = finalContent.match(/```html\s*([\s\S]*?)\s*```/);
+        if (htmlMatch) {
+          const finalHtml = htmlMatch[1].trim();
+          setHtml(finalHtml);
+          finalContent = "Changes applied successfully!";
+        }
+
+        setChatMessages(prev => {
+          const newMessages = [...prev];
+          newMessages[newMessages.length - 1] = { type: 'ai', text: finalContent };
+          return newMessages;
+        });
+
+      } catch (error) {
+        console.error('Chat error:', error);
+        setChatMessages(prev => [...prev, {
+          type: 'ai',
+          text: 'Sorry, I encountered an error while processing your message. Please try again.'
+        }]);
+      }
+    }
+  };
+
+  const handleChatKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
   return (
     <div className="h-screen flex bg-gray-100">
       <div className="w-16 bg-gray-800 flex flex-col items-center py-4 border-r border-gray-600">
         <div className="flex flex-col gap-2">
+          <button
+            onClick={() => setShowChat(!showChat)}
+            className={`w-12 h-12 ${showChat ? 'bg-blue-600 hover:bg-blue-500' : 'bg-gray-700 hover:bg-gray-600'} text-white rounded-lg flex items-center justify-center transition-colors`}
+            title="AI Chat"
+          >
+            <Bot size={20} />
+          </button>
           <button
             onClick={() => setShowClearModal(true)}
             className="w-12 h-12 bg-gray-700 hover:bg-gray-600 text-white rounded-lg flex items-center justify-center transition-colors"
@@ -87,27 +172,84 @@ export default function EditPage() {
 
       <div className="flex-1 flex flex-col border-r border-gray-300">
         <div className="bg-gray-800 text-white px-4 py-2 text-sm font-mono border-b border-gray-600">
-          HTML Editor
+          {showChat ? 'AI Chat' : 'HTML Editor'}
         </div>
         <div className="flex-1">
-          <Editor
-            height="100%"
-            language="html"
-            value={html}
-            onChange={handleEditorChange}
-            theme="vs-dark"
-            options={{
-              minimap: { enabled: false },
-              fontSize: 14,
-              lineNumbers: 'on',
-              roundedSelection: false,
-              scrollBeyondLastLine: false,
-              automaticLayout: true,
-              wordWrap: 'on',
-              tabSize: 2,
-              insertSpaces: true,
-            }}
-          />
+          {showChat ? (
+            <div className="bg-gray-900 min-h-full flex flex-col">
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {chatMessages.length === 0 ? (
+                  <div className="text-center text-gray-300 mt-8">
+                    <Bot size={48} className="mx-auto mb-4 text-gray-500" />
+                    <p className="text-lg font-medium mb-2 text-white">AI Chat Assistant</p>
+                    <p className="text-sm">Chat with AI to help with your HTML development</p>
+                  </div>
+                ) : (
+                  chatMessages.map((message, index) => (
+                    <div
+                      key={index}
+                      className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                          message.type === 'user'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-700 text-gray-100'
+                        }`}
+                      >
+                        <p className="text-sm whitespace-pre-wrap">
+                          {message.type === 'ai' && index === chatMessages.length - 1 && streamingChatContent
+                            ? (streamingChatContent.includes('```html')
+                                ? 'Applying changes...'
+                                : streamingChatContent)
+                            : message.text}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="border-t border-gray-700 p-4">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyPress={handleChatKeyPress}
+                    placeholder="Ask me about your HTML..."
+                    className="flex-1 bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                  <button
+                    onClick={handleSendMessage}
+                    disabled={!chatInput.trim() || isChatLoading}
+                    className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white p-2 rounded-lg transition-colors"
+                  >
+                    <Send size={20} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Editor
+              height="100%"
+              language="html"
+              value={html}
+              onChange={handleEditorChange}
+              theme="vs-dark"
+              options={{
+                minimap: { enabled: false },
+                fontSize: 14,
+                lineNumbers: 'on',
+                roundedSelection: false,
+                scrollBeyondLastLine: false,
+                automaticLayout: true,
+                wordWrap: 'on',
+                tabSize: 2,
+                insertSpaces: true,
+              }}
+            />
+          )}
         </div>
       </div>
 
