@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Editor from '@monaco-editor/react';
+import * as Monaco from 'monaco-editor';
 import html2canvas from 'html2canvas';
 import { ClearModal } from '@/components/modals/ClearModal';
 import { Bot, Send, Smartphone, Tablet, Monitor, Camera, Search } from 'lucide-react';
@@ -59,7 +60,7 @@ export default function EditPage() {
   const [chatInput, setChatInput] = useState('');
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
   const [isCapturing, setIsCapturing] = useState(false);
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
 
   const {
     isLoading: isChatLoading,
@@ -84,13 +85,13 @@ export default function EditPage() {
     }
   };
 
-  const handleEditorDidMount = (editor: any) => {
+  const handleEditorDidMount = (editor: Monaco.editor.IStandaloneCodeEditor) => {
     editorRef.current = editor;
   };
 
   const handleFindReplace = () => {
     if (editorRef.current) {
-      editorRef.current.getAction('editor.action.startFindReplaceAction').run();
+      editorRef.current.getAction('editor.action.startFindReplaceAction')?.run();
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Renderer, Program, Mesh, Color, Triangle } from "ogl";
+import { Renderer, Program, Mesh, Color, Triangle, OGLRenderingContext } from "ogl";
 import React, { useEffect, useRef, useMemo, useCallback } from "react";
 import { vertexShader, fragmentShader } from "@/lib/shaders";
 import { hexToRgb } from "@/lib/utils";
@@ -85,7 +85,7 @@ export default function FaultyTerminal({
     return { renderer, gl };
   }, []);
 
-  const setupProgram = useCallback((gl: WebGLRenderingContext) => {
+  const setupProgram = useCallback((gl: OGLRenderingContext) => {
     const geometry = new Triangle(gl);
 
     const program = new Program(gl, {
@@ -130,7 +130,7 @@ export default function FaultyTerminal({
     return { geometry, program };
   }, [scale, gridMul, digitSize, scanlineIntensity, glitchAmount, flickerAmount, noiseAmp, chromaticAberration, ditherValue, curvature, tintVec, mouseReact, mouseStrength, pageLoadAnimation, brightness]);
 
-  const setupResizeObserver = useCallback((ctn: HTMLDivElement, renderer: Renderer, gl: WebGLRenderingContext, program: Program) => {
+  const setupResizeObserver = useCallback((ctn: HTMLDivElement, renderer: Renderer, gl: OGLRenderingContext, program: Program) => {
     const resize = () => {
       if (!ctn || !renderer) return;
       renderer.setSize(ctn.offsetWidth, ctn.offsetHeight);

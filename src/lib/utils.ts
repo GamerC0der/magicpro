@@ -22,7 +22,7 @@ export function hexToRgb(hex: string): [number, number, number] {
 
 export interface ComponentProps {
   className?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface ComponentDefinition {
@@ -46,7 +46,7 @@ function renderComponent(component: ComponentDefinition): string {
       if (key === 'className' && value) {
         return `class="${value}"`;
       }
-      if (key === 'style' && typeof value === 'object') {
+      if (key === 'style' && typeof value === 'object' && value !== null) {
         const styleString = Object.entries(value)
           .map(([styleKey, styleValue]) => `${styleKey}:${styleValue}`)
           .join(';');

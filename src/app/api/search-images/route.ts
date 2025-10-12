@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 async function searchImages(searchTerm: string): Promise<string[]> {
+  const wikiUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(searchTerm)}&limit=5&namespace=0&format=json`;
   const response = await fetch(wikiUrl, {
     headers: {
+      'User-Agent': 'MagicPro/1.0'
     }
   });
   if (!response.ok) {
@@ -14,8 +16,10 @@ async function searchImages(searchTerm: string): Promise<string[]> {
     return [];
   }
   const titlesParam = titles.slice(0, 5).map((title: string) => encodeURIComponent(title)).join('|');
+  const imageUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${titlesParam}&prop=imageinfo&iiprop=url&format=json`;
   const imageResponse = await fetch(imageUrl, {
     headers: {
+      'User-Agent': 'MagicPro/1.0'
     }
   });
   if (!imageResponse.ok) {
@@ -24,9 +28,10 @@ async function searchImages(searchTerm: string): Promise<string[]> {
   const imageData = await imageResponse.json();
   const images: string[] = [];
   if (imageData.query && imageData.query.pages) {
-    Object.values(imageData.query.pages).forEach((page: any) => {
-      if (page.imageinfo && page.imageinfo[0] && page.imageinfo[0].url) {
-        images.push(page.imageinfo[0].url);
+    Object.values(imageData.query.pages).forEach((page: unknown) => {
+      const pageData = page as { imageinfo?: { url: string }[] };
+      if (pageData.imageinfo && pageData.imageinfo[0] && pageData.imageinfo[0].url) {
+        images.push(pageData.imageinfo[0].url);
       }
     });
   }

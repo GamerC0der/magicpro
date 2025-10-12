@@ -10,6 +10,7 @@ function createImageFromPixelData(pixelData: number[][], width: number, height: 
   const g = Math.max(0, Math.min(255, color[1] || 128));
   const b = Math.max(0, Math.min(255, color[2] || 128));
 
+  const svg = `<svg width="${targetWidth}" height="${targetHeight}" xmlns="http://www.w3.org/2000/svg">
     <rect width="${targetWidth}" height="${targetHeight}" fill="rgb(${r},${g},${b})"/>
   </svg>`;
 

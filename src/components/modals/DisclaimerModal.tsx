@@ -41,9 +41,15 @@ export function DisclaimerModal({ isOpen, onClose, theme }: DisclaimerModalProps
           </p>
         </div>
         <div className={cn(
-          "p-6 border-t flex justify-end",
+          "p-6 border-t flex justify-between items-center",
           theme === 'light' ? "border-gray-200" : "border-gray-700"
         )}>
+          <div className={cn(
+            "text-xs font-medium",
+            theme === 'light' ? "text-gray-600" : "text-gray-400"
+          )}>
+            Powered by Kimi K2
+          </div>
           <button
             onClick={onClose}
             className={cn(
