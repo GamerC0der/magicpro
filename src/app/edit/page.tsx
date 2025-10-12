@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Editor from '@monaco-editor/react';
+import html2canvas from 'html2canvas';
 import { ClearModal } from '@/components/modals/ClearModal';
-import { Bot, Send } from 'lucide-react';
+import { Bot, Send, Smartphone, Tablet, Monitor, Camera, Search } from 'lucide-react';
 import { useStreamingResponse } from '@/hooks/useStreamingResponse';
 
 export default function EditPage() {
@@ -56,6 +57,9 @@ export default function EditPage() {
   const [showChat, setShowChat] = useState(false);
   const [chatMessages, setChatMessages] = useState<Array<{type: 'user' | 'ai', text: string}>>([]);
   const [chatInput, setChatInput] = useState('');
+  const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
+  const [isCapturing, setIsCapturing] = useState(false);
+  const editorRef = useRef<any>(null);
 
   const {
     isLoading: isChatLoading,
@@ -77,6 +81,16 @@ export default function EditPage() {
   const handleEditorChange = (value: string | undefined) => {
     if (value !== undefined) {
       setHtml(value);
+    }
+  };
+
+  const handleEditorDidMount = (editor: any) => {
+    editorRef.current = editor;
+  };
+
+  const handleFindReplace = () => {
+    if (editorRef.current) {
+      editorRef.current.getAction('editor.action.startFindReplaceAction').run();
     }
   };
 
@@ -141,6 +155,50 @@ export default function EditPage() {
     }
   };
 
+  const handleScreenshot = async () => {
+    if (!html.trim()) return;
+
+    setIsCapturing(true);
+    try {
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = html;
+      tempDiv.style.position = 'absolute';
+      tempDiv.style.left = '-9999px';
+      tempDiv.style.top = '-9999px';
+      tempDiv.style.width = previewDevice === 'mobile' ? '375px' : previewDevice === 'tablet' ? '768px' : '1200px';
+      tempDiv.style.height = 'auto';
+      tempDiv.style.background = 'white';
+
+      document.body.appendChild(tempDiv);
+
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      const canvas = await html2canvas(tempDiv, {
+        width: previewDevice === 'mobile' ? 375 : previewDevice === 'tablet' ? 768 : 1200,
+        height: undefined,
+        scale: 1,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+      });
+
+      const link = document.createElement('a');
+      link.download = `screenshot-${previewDevice}-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      document.body.removeChild(tempDiv);
+
+    } catch (error) {
+      console.error('Screenshot failed:', error);
+      alert('Screenshot failed. Please try again.');
+    } finally {
+      setIsCapturing(false);
+    }
+  };
+
   return (
     <div className="h-screen flex bg-gray-100">
       <div className="w-16 bg-gray-800 flex flex-col items-center py-4 border-r border-gray-600">
@@ -151,6 +209,13 @@ export default function EditPage() {
             title="AI Chat"
           >
             <Bot size={20} />
+          </button>
+          <button
+            onClick={handleFindReplace}
+            className="w-12 h-12 bg-gray-700 hover:bg-gray-600 text-white rounded-lg flex items-center justify-center transition-colors"
+            title="Find & Replace"
+          >
+            <Search size={20} />
           </button>
           <button
             onClick={() => setShowClearModal(true)}
@@ -245,6 +310,7 @@ export default function EditPage() {
               language="html"
               value={html}
               onChange={handleEditorChange}
+              onMount={handleEditorDidMount}
               theme="vs-dark"
               options={{
                 minimap: { enabled: false },
@@ -263,16 +329,90 @@ export default function EditPage() {
       </div>
 
       <div className="flex-1 flex flex-col">
-        <div className="bg-gray-800 text-white px-4 py-2 text-sm font-mono border-b border-gray-600">
-          Live Preview
+        <div className="bg-gray-800 text-white px-4 py-2 border-b border-gray-600">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-mono">Live Preview</span>
+            <div className="flex gap-1">
+              <button
+                onClick={() => setPreviewDevice('mobile')}
+                className={`p-2 rounded transition-colors ${
+                  previewDevice === 'mobile'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-300 hover:bg-gray-700'
+                }`}
+                title="Mobile Preview"
+              >
+                <Smartphone size={16} />
+              </button>
+              <button
+                onClick={() => setPreviewDevice('tablet')}
+                className={`p-2 rounded transition-colors ${
+                  previewDevice === 'tablet'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-300 hover:bg-gray-700'
+                }`}
+                title="Tablet Preview"
+              >
+                <Tablet size={16} />
+              </button>
+              <button
+                onClick={() => setPreviewDevice('desktop')}
+                className={`p-2 rounded transition-colors ${
+                  previewDevice === 'desktop'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-300 hover:bg-gray-700'
+                }`}
+                title="Desktop Preview"
+              >
+                <Monitor size={16} />
+              </button>
+              <div className="w-px bg-gray-600 mx-1"></div>
+              <button
+                onClick={handleScreenshot}
+                disabled={isCapturing || !html.trim()}
+                className={`p-2 rounded transition-colors ${
+                  isCapturing
+                    ? 'bg-yellow-600 text-white cursor-not-allowed'
+                    : !html.trim()
+                    ? 'text-gray-500 cursor-not-allowed'
+                    : 'text-gray-300 hover:bg-gray-700'
+                }`}
+                title="Take Screenshot"
+              >
+                <Camera size={16} />
+              </button>
+            </div>
+          </div>
         </div>
-        <div className="flex-1 bg-white overflow-auto">
-          <iframe
-            srcDoc={html}
-            className="w-full h-full border-0"
-            title="HTML Preview"
-            sandbox="allow-scripts allow-same-origin allow-forms"
-          />
+        <div className="flex-1 bg-black flex items-center justify-center overflow-auto">
+          {previewDevice === 'desktop' ? (
+            <iframe
+              srcDoc={html}
+              className="w-full h-full border-0"
+              title="HTML Preview"
+              sandbox="allow-scripts allow-same-origin allow-forms"
+            />
+          ) : (
+            <div className="p-4">
+              <div
+                className={`bg-white shadow-lg border border-gray-200 rounded-lg overflow-hidden ${
+                  previewDevice === 'mobile'
+                    ? 'w-80 h-[600px] max-w-[375px]'
+                    : 'w-[768px] h-[1024px] max-w-[768px]'
+                }`}
+              >
+                <div className="bg-gray-800 text-white text-xs px-2 py-1 text-center">
+                  {previewDevice === 'mobile' ? '375px' : '768px'}
+                </div>
+                <iframe
+                  srcDoc={html}
+                  className="w-full h-[calc(100%-28px)] border-0"
+                  title="HTML Preview"
+                  sandbox="allow-scripts allow-same-origin allow-forms"
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
