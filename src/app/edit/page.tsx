@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Editor from '@monaco-editor/react';
 import { ClearModal } from '@/components/modals/ClearModal';
 import { Bot, Send } from 'lucide-react';
@@ -15,22 +15,23 @@ export default function EditPage() {
         body {
             font-family: Arial, sans-serif;
             margin: 20px;
-            background: #f5f5f5;
+            background: #1a1a1a;
+            color: #e0e0e0;
         }
         .container {
             max-width: 800px;
             margin: 0 auto;
-            background: white;
+            background: #2d2d2d;
             padding: 20px;
             border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
         }
         h1 {
-            color: #333;
+            color: #ffffff;
             text-align: center;
         }
         p {
-            color: #666;
+            color: #cccccc;
             line-height: 1.6;
         }
     </style>
@@ -43,6 +44,14 @@ export default function EditPage() {
     </div>
 </body>
 </html>`);
+
+  useEffect(() => {
+    const editHtml = localStorage.getItem('editHtml');
+    if (editHtml) {
+      setHtml(editHtml);
+      localStorage.removeItem('editHtml');
+    }
+  }, []);
   const [showClearModal, setShowClearModal] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [chatMessages, setChatMessages] = useState<Array<{type: 'user' | 'ai', text: string}>>([]);

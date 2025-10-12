@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
 import { MagicWandContainer } from "@/components/ui/magic-wand";
 import { cn } from "@/lib/utils";
@@ -9,10 +9,12 @@ import { useStreamingResponse } from "@/hooks/useStreamingResponse";
 import { ClearModal } from "@/components/modals/ClearModal";
 import { DisclaimerModal } from "@/components/modals/DisclaimerModal";
 import { DeployModal } from "@/components/modals/DeployModal";
-import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer, Code } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer, Code, MoreHorizontal } from "lucide-react";
 
 export function PlaceholdersAndVanishInputDemo() {
   const pathname = usePathname();
+  const router = useRouter();
   const shouldHideBackground = pathname !== '/' && !pathname.startsWith('/404');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [messages, setMessages] = useState<Array<{type: 'user' | 'ai', text: string}>>([]);
@@ -347,6 +349,12 @@ export function PlaceholdersAndVanishInputDemo() {
     }
   };
 
+  const handleEdit = () => {
+    if (!latestAiMessage?.text) return;
+    localStorage.setItem('editHtml', latestAiMessage.text);
+    router.push('/edit');
+  };
+
 
   return (
     <div className={cn(
@@ -387,33 +395,60 @@ export function PlaceholdersAndVanishInputDemo() {
         </div>
       )}
 
-      {githubUser && messages.length > 0 && (
-        <button
-          onClick={() => {
-            setDeployRepoName(`magicpro-${crypto.randomUUID()}`);
-            setShowDeployModal(true);
-          }}
-          type="button"
-          className={cn(
-            "absolute top-4 left-4 z-50 h-10 px-4 rounded-full transition-all duration-300 flex items-center gap-2",
-            "backdrop-blur-3xl bg-white/5 hover:bg-white/10",
-            "shadow-2xl hover:shadow-3xl hover:scale-105 active:scale-95",
-            "font-medium text-sm",
-            theme === 'light'
-              ? "text-gray-900 hover:text-black"
-              : "text-white hover:text-gray-100"
-          )}
-          title="Deploy to MagicCloud"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .962 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.962 0z"/>
-            <path d="M20 3v4"/>
-            <path d="M22 5h-4"/>
-            <path d="M4 17v2"/>
-            <path d="M5 18H3"/>
-          </svg>
-          Deploy
-        </button>
+      {messages.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className={cn(
+                "absolute top-4 left-4 z-50 h-10 px-4 rounded-full transition-all duration-300 flex items-center gap-2",
+                "backdrop-blur-3xl bg-white/5 hover:bg-white/10",
+                "shadow-2xl hover:shadow-3xl hover:scale-105 active:scale-95",
+                "font-medium text-sm",
+                theme === 'light'
+                  ? "text-gray-900 hover:text-black"
+                  : "text-white hover:text-gray-100"
+              )}
+              title="Actions"
+            >
+              <MoreHorizontal size={16} />
+              Actions
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            className="w-48 bg-gray-800 border-gray-700"
+          >
+            <DropdownMenuItem
+              onClick={handleEdit}
+              className="cursor-pointer text-gray-100 hover:bg-gray-700"
+            >
+              <Code className="mr-2 h-4 w-4" />
+              Edit Code
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                if (!githubUser) return;
+                setDeployRepoName(`magicpro-${crypto.randomUUID()}`);
+                setShowDeployModal(true);
+              }}
+              disabled={!githubUser}
+              className={cn(
+                "cursor-pointer",
+                !githubUser && "opacity-50 cursor-not-allowed",
+                "text-gray-100 hover:bg-gray-700 disabled:hover:bg-transparent"
+              )}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+                <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .962 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.962 0z"/>
+                <path d="M20 3v4"/>
+                <path d="M22 5h-4"/>
+                <path d="M4 17v2"/>
+                <path d="M5 18H3"/>
+              </svg>
+              Deploy
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
 
       {deployedUrl && (
