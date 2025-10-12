@@ -249,12 +249,38 @@ export function PlaceholdersAndVanishInput({
         type="text"
         placeholder={submitted ? "Enter your prompt..." : ""}
         className={cn(
-          "w-full relative text-sm sm:text-base z-50 border-none h-full rounded-full focus:outline-none focus:ring-0 pl-4 sm:pl-10 pr-4",
+          "w-full relative text-sm sm:text-base z-50 border-none h-full rounded-full focus:outline-none focus:ring-0 pl-4 sm:pl-10 pr-16",
           "placeholder:text-gray-400/70 focus:placeholder:text-gray-300/50 transition-all duration-300",
           theme === 'light' ? "text-gray-900 placeholder:text-gray-500/70" : "text-white placeholder:text-gray-300/70",
           animating && "text-transparent"
         )}
       />
+
+      <a
+        href="/edit"
+        className={cn(
+          "absolute right-2 top-1/2 transform -translate-y-1/2 z-50 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200",
+          "hover:scale-110 active:scale-95",
+          theme === 'light'
+            ? "bg-white/20 hover:bg-white/30 text-gray-700 hover:text-gray-900"
+            : "bg-zinc-700/50 hover:bg-zinc-600/70 text-white hover:text-gray-100"
+        )}
+        title="Open HTML Editor"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <polyline points="16,18 22,12 16,6"></polyline>
+          <polyline points="8,6 2,12 8,18"></polyline>
+        </svg>
+      </a>
 
 
       <div className="absolute inset-0 flex items-center rounded-full pointer-events-none">

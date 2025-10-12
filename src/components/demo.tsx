@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
 import { MagicWandContainer } from "@/components/ui/magic-wand";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,8 @@ import { DeployModal } from "@/components/modals/DeployModal";
 import { Coffee, Camera, Dumbbell, ChefHat, Briefcase, Smartphone, ShoppingBag, FileText, BarChart3, Brain, BookOpen, Home, Shirt, Plane, CreditCard, Music, Heart, Gamepad2, Stethoscope, Users, Bitcoin, HeartHandshake, PawPrint, Hammer, Code } from "lucide-react";
 
 export function PlaceholdersAndVanishInputDemo() {
+  const pathname = usePathname();
+  const shouldHideBackground = pathname !== '/' && !pathname.startsWith('/404');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [messages, setMessages] = useState<Array<{type: 'user' | 'ai', text: string}>>([]);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
@@ -384,7 +387,7 @@ export function PlaceholdersAndVanishInputDemo() {
         </div>
       )}
 
-      {githubUser && (
+      {githubUser && messages.length > 0 && (
         <button
           onClick={() => {
             setDeployRepoName(`magicpro-${crypto.randomUUID()}`);
@@ -495,7 +498,7 @@ export function PlaceholdersAndVanishInputDemo() {
       )}
 
 
-      {!isSubmitted && (
+      {!isSubmitted && !shouldHideBackground && (
         <div className={cn(
           "absolute inset-0 flex flex-col justify-center items-center z-10",
           theme === 'light' ? "bg-white/90" : "bg-black/70"

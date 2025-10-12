@@ -1,3 +1,5 @@
+import HtmlRendererWrapper from '@/components/HtmlRendererWrapper';
+
 async function getHtmlFromS3(uuid: string): Promise<string | null> {
   try {
     const generateLinkUrl = `https://${process.env.BACKEND}/generate_link/${uuid}`;
@@ -58,17 +60,5 @@ export default async function SharePage({
     );
   }
 
-  // If the HTML contains a full document, extract just the body content
-  // to avoid hydration mismatches with nested html/body tags
-  if (html.includes('<html')) {
-    const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-    if (bodyMatch) {
-      return <div dangerouslySetInnerHTML={{ __html: bodyMatch[1] }} />;
-    }
-  }
-
-  // Otherwise, render it within a container
-  return (
-    <div dangerouslySetInnerHTML={{ __html: html }} />
-  );
+  return <HtmlRendererWrapper html={html} />;
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FaultyTerminal from "@/components/faulty-terminal";
+import TerminalBackground from "@/components/terminal-bg";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,12 +29,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <iframe
-          src="/terminal-bg"
-          className="fixed top-0 left-0 w-screen h-screen -z-50 border-0 pointer-events-none transition-opacity duration-500"
-          style={{ opacity: 'var(--bg-opacity, 1)' }}
-          title="Terminal Background"
-        />
+        <TerminalBackground />
         <div className="relative z-0">
           {children}
         </div>
